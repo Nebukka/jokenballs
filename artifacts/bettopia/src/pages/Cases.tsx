@@ -1375,9 +1375,9 @@ export default function Cases() {
                                       const wr = rarityFromChance(wi.chance);
                                       const hex = RARITY_HEX[wr] ?? "#888";
                                       return (
-                                        <div style={{ position: "absolute", top: vc.paddingTop, height: vc.itemH, left: 0, right: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", background: "linear-gradient(to top, rgba(0,0,0,0.82) 35%, transparent 80%)", zIndex: 200, paddingBottom: 7, gap: 2, pointerEvents: "none" }}>
-                                          <div style={{ fontSize: 10, fontWeight: 800, color: hex, letterSpacing: "0.06em", textTransform: "uppercase" }}>{getRarityLabel(wr)}</div>
-                                          <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3 }}>{fmt(wi.value)} <GemIcon size={11} /></div>
+                                        <div style={{ position: "absolute", top: vc.paddingTop, height: vc.itemH, left: 0, right: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", zIndex: 200, gap: 3, pointerEvents: "none" }}>
+                                          <div style={{ fontSize: 10, fontWeight: 800, color: hex, letterSpacing: "0.06em", textTransform: "uppercase", textShadow: "0 1px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.7)" }}>{getRarityLabel(wr)}</div>
+                                          <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3, textShadow: "0 1px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.7)" }}>{fmt(wi.value)} <GemIcon size={11} /></div>
                                         </div>
                                       );
                                     })()}
@@ -1456,9 +1456,9 @@ export default function Cases() {
                                   const wr = rarityFromChance(wi.chance);
                                   const hex = RARITY_HEX[wr] ?? "#888";
                                   return (
-                                    <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", width: 112, top: 0, bottom: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", background: "linear-gradient(to top, rgba(0,0,0,0.82) 35%, transparent 80%)", zIndex: 200, paddingBottom: 8, gap: 2, pointerEvents: "none" }}>
-                                      <div style={{ fontSize: 10, fontWeight: 800, color: hex, letterSpacing: "0.06em", textTransform: "uppercase" }}>{getRarityLabel(wr)}</div>
-                                      <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3 }}>{fmt(wi.value)} <GemIcon size={11} /></div>
+                                    <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", width: 112, top: 0, bottom: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", zIndex: 200, gap: 3, pointerEvents: "none" }}>
+                                      <div style={{ fontSize: 10, fontWeight: 800, color: hex, letterSpacing: "0.06em", textTransform: "uppercase", textShadow: "0 1px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.7)" }}>{getRarityLabel(wr)}</div>
+                                      <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3, textShadow: "0 1px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.7)" }}>{fmt(wi.value)} <GemIcon size={11} /></div>
                                     </div>
                                   );
                                 })()}
