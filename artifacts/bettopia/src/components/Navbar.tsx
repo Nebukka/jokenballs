@@ -64,11 +64,11 @@ export function Navbar({ sidebarOpen = true }: NavbarProps) {
 
   return (
     <nav
-      className={`h-16 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 fixed top-0 right-0 z-40 flex items-center px-6 transition-all duration-300 ${sidebarOpen ? "left-72" : "left-0"}`}
+      className={`h-16 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 fixed top-0 right-0 z-40 flex items-center px-3 sm:px-6 transition-all duration-300 ${sidebarOpen ? "md:left-72 left-0" : "left-0"}`}
     >
       {/* Left — logo */}
       <div className="flex-1 flex items-center">
-        <Link href="/" className="text-3xl tracking-tight" style={{ fontFamily: "'Chango', cursive" }}>
+        <Link href="/" className="text-2xl sm:text-3xl tracking-tight" style={{ fontFamily: "'Chango', cursive" }}>
           <span className="text-primary" style={{ textShadow: "0 0 8px #a855f7, 0 0 20px #9b59b680" }}>Case</span><span style={{ color: "#f472b6", textShadow: "0 0 8px #f472b6, 0 0 20px #ec489980" }}>Topia</span>
         </Link>
       </div>
@@ -76,54 +76,47 @@ export function Navbar({ sidebarOpen = true }: NavbarProps) {
       {/* Center — balance */}
       <div className="flex items-center gap-2">
         {user && (
-          <>
-            <div className="bg-card border border-border px-4 py-1.5 rounded-full flex items-center gap-2 font-bold text-sm" style={{ fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"', fontFamily: "'Open Sans', sans-serif" }}>
-              {formatBalance(animatedBalance)}
-              <button
-                onClick={cycleCurrency}
-                title={`Switch currency (currently ${label})`}
-                className="focus:outline-none transition-transform hover:scale-110 active:scale-95"
-              >
-                <img
-                  src={iconSrc}
-                  alt={label}
-                  width={18}
-                  height={18}
-                  style={{ imageRendering: "pixelated", display: "inline-block" }}
-                />
-              </button>
-            </div>
+          <div className="bg-card border border-border px-2 sm:px-4 py-1.5 rounded-full flex items-center gap-1.5 sm:gap-2 font-bold text-xs sm:text-sm" style={{ fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"', fontFamily: "'Open Sans', sans-serif" }}>
+            <span className="hidden sm:inline">{formatBalance(animatedBalance)}</span>
+            <span className="sm:hidden">{formatBalance(animatedBalance).split(" ")[0]}</span>
             <button
-              className="w-8 h-8 rounded-md flex items-center justify-center text-white font-black text-lg leading-none"
-              style={{ background: "#7c3aed", boxShadow: "0 0 12px #7c3aed88" }}
+              onClick={cycleCurrency}
+              title={`Switch currency (currently ${label})`}
+              className="focus:outline-none transition-transform hover:scale-110 active:scale-95"
             >
-              +
+              <img
+                src={iconSrc}
+                alt={label}
+                width={16}
+                height={16}
+                style={{ imageRendering: "pixelated", display: "inline-block" }}
+              />
             </button>
-          </>
+          </div>
         )}
       </div>
 
       {/* Right — profile / auth */}
-      <div className="flex-1 flex items-center justify-end gap-4">
+      <div className="flex-1 flex items-center justify-end gap-2 sm:gap-4">
         {user ? (
           <>
-            <Link href="/profile" className="flex items-center gap-2 hover:bg-card px-3 py-1.5 rounded-full transition-colors border border-transparent hover:border-border">
-              <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary flex items-center justify-center overflow-hidden">
+            <Link href="/profile" className="flex items-center gap-2 hover:bg-card px-2 sm:px-3 py-1.5 rounded-full transition-colors border border-transparent hover:border-border">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary/20 border border-primary flex items-center justify-center overflow-hidden">
                 <UserAvatar avatar={user.avatar} size={32} />
               </div>
-              <span className="font-semibold text-sm">{user.username}</span>
+              <span className="hidden sm:block font-semibold text-sm">{user.username}</span>
             </Link>
-            <Button variant="ghost" size="icon" onClick={handleLogout} className="text-muted-foreground hover:text-destructive">
-              <LogOut className="h-5 w-5" />
+            <Button variant="ghost" size="icon" onClick={handleLogout} className="text-muted-foreground hover:text-destructive w-8 h-8">
+              <LogOut className="h-4 w-4" />
             </Button>
           </>
         ) : (
           <>
             <Link href="/login">
-              <Button variant="ghost" className="font-semibold">Login</Button>
+              <Button variant="ghost" className="font-semibold text-sm px-3">Login</Button>
             </Link>
             <Link href="/register">
-              <Button className="font-semibold bg-primary hover:bg-primary/90 text-primary-foreground">Register</Button>
+              <Button className="font-semibold bg-primary hover:bg-primary/90 text-primary-foreground text-sm px-3">Register</Button>
             </Link>
           </>
         )}

@@ -1107,7 +1107,7 @@ export default function Cases() {
       <Layout>
         {Dialogs}
         {/* ── Case Detail — two-column layout ── */}
-        <div className="-mx-6 -mt-6 flex min-h-[calc(100vh-4rem)]">
+        <div className="-mx-3 sm:-mx-6 -mt-3 sm:-mt-6 flex flex-col md:flex-row min-h-[calc(100vh-4rem)]">
 
           {/* ── LEFT: Back → case info → reel/strip → contents ── */}
           <div className="flex-1 flex flex-col min-w-0 border-r border-border/30">
@@ -1574,27 +1574,29 @@ export default function Cases() {
       {Dialogs}
       <div className="max-w-6xl mx-auto space-y-10">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold flex items-center gap-2"><Package className="text-primary w-8 h-8" /> Cases</h1>
-          <div className="flex items-center gap-3">
-            <Button variant="outline" onClick={() => setShowFavourites(true)} className={`border-border hover:border-yellow-400/60 flex items-center gap-2 ${favouriteIds.size > 0 ? "text-yellow-400 border-yellow-400/40" : ""}`}>
-              <Star className={`w-4 h-4 ${favouriteIds.size > 0 ? "fill-yellow-400 text-yellow-400" : ""}`} />
-              Favourites
-              {favouriteIds.size > 0 && <span className="ml-1 bg-yellow-400/20 text-yellow-400 text-xs font-bold px-1.5 py-0.5 rounded-full">{favouriteIds.size}</span>}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><Package className="text-primary w-7 h-7 sm:w-8 sm:h-8" /> Cases</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button variant="outline" size="sm" onClick={() => setShowFavourites(true)} className={`border-border hover:border-yellow-400/60 flex items-center gap-1.5 ${favouriteIds.size > 0 ? "text-yellow-400 border-yellow-400/40" : ""}`}>
+              <Star className={`w-4 h-4 flex-shrink-0 ${favouriteIds.size > 0 ? "fill-yellow-400 text-yellow-400" : ""}`} />
+              <span className="hidden sm:inline">Favourites</span>
+              {favouriteIds.size > 0 && <span className="bg-yellow-400/20 text-yellow-400 text-xs font-bold px-1.5 py-0.5 rounded-full">{favouriteIds.size}</span>}
             </Button>
             {user && (
-              <Button variant="outline" onClick={() => setShowMyCases(true)} className="border-border hover:border-primary/60 flex items-center gap-2">
-                <Package className="w-4 h-4" />
-                My Cases {myCases.length > 0 && <span className="ml-1 bg-primary/20 text-primary text-xs font-bold px-1.5 py-0.5 rounded-full">{myCases.length}</span>}
+              <Button variant="outline" size="sm" onClick={() => setShowMyCases(true)} className="border-border hover:border-primary/60 flex items-center gap-1.5">
+                <Package className="w-4 h-4 flex-shrink-0" />
+                <span className="hidden sm:inline">My Cases</span>
+                {myCases.length > 0 && <span className="bg-primary/20 text-primary text-xs font-bold px-1.5 py-0.5 rounded-full">{myCases.length}</span>}
               </Button>
             )}
-            <Button onClick={openCreateDialog} className="bg-primary hover:bg-primary/90 font-bold flex items-center gap-2">
-              <Plus className="w-4 h-4" /> Create a Case
+            <Button size="sm" onClick={openCreateDialog} className="bg-primary hover:bg-primary/90 font-bold flex items-center gap-1.5">
+              <Plus className="w-4 h-4 flex-shrink-0" />
+              <span className="hidden sm:inline">Create a Case</span>
             </Button>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Fast Mode</span>
-              <button onClick={() => setFastMode(!fastMode)} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${fastMode ? "bg-primary" : "bg-muted"}`}>
-                <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${fastMode ? "translate-x-6" : "translate-x-1"}`} />
+            <div className="flex items-center gap-1.5">
+              <span className="hidden sm:block text-sm text-muted-foreground">Fast Mode</span>
+              <button onClick={() => setFastMode(!fastMode)} className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${fastMode ? "bg-primary" : "bg-muted"}`}>
+                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${fastMode ? "translate-x-[18px]" : "translate-x-0.5"}`} />
               </button>
               <Zap className={`w-4 h-4 ${fastMode ? "text-yellow-400" : "text-muted-foreground"}`} />
             </div>

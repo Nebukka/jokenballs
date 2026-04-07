@@ -79,7 +79,7 @@ export default function Crash() {
           <CardContent className="p-0 flex flex-col md:flex-row">
 
             {/* Game area */}
-            <div className="flex-1 relative min-h-[420px] bg-[#0d0d1a] overflow-hidden">
+            <div className="flex-1 relative min-h-[260px] md:min-h-[420px] bg-[#0d0d1a] overflow-hidden">
               <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:linear-gradient(to_bottom,transparent,black)]" />
 
               {/* SVG graph */}

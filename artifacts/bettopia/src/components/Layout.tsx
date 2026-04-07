@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Sidebar } from "./Sidebar";
 import { Navbar } from "./Navbar";
+import { BottomNav } from "./BottomNav";
 import { MessageSquare } from "lucide-react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -20,6 +21,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <div className="min-h-[100dvh] bg-background text-foreground dark">
       <Sidebar isOpen={sidebarOpen} onToggle={() => setSidebarOpen((v) => !v)} />
 
+      {/* Mobile backdrop — tap to close sidebar */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/60 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
       {/* Reopen button when sidebar is closed */}
       {!sidebarOpen && (
         <button
@@ -32,11 +41,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       <Navbar sidebarOpen={sidebarOpen} />
-      <main className={`pt-16 min-h-[100dvh] transition-all duration-300 ${sidebarOpen ? "pl-72" : "pl-0"}`}>
-        <div className="p-6">
+      <main
+        className={`pt-16 pb-16 md:pb-0 min-h-[100dvh] transition-all duration-300 ${
+          sidebarOpen ? "md:pl-72" : "pl-0"
+        }`}
+      >
+        <div className="p-3 sm:p-6">
           {children}
         </div>
       </main>
+
+      <BottomNav />
     </div>
   );
 }

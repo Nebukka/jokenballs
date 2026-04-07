@@ -226,20 +226,22 @@ export default function Battles() {
           />
         ) : (
           <>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Swords className="text-primary w-8 h-8" />
-                <h1 className="text-3xl font-bold">Case Battles</h1>
-                <div className="flex items-center gap-1.5 bg-green-500/10 border border-green-500/30 px-2 py-1 rounded-full">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <Swords className="text-primary w-6 h-6 sm:w-8 sm:h-8 flex-shrink-0" />
+                <h1 className="text-xl sm:text-3xl font-bold truncate">Case Battles</h1>
+                <div className="flex items-center gap-1.5 bg-green-500/10 border border-green-500/30 px-2 py-1 rounded-full flex-shrink-0">
                   <Radio className="w-3 h-3 text-green-400 animate-pulse" />
                   <span className="text-green-400 text-xs font-semibold">LIVE</span>
                 </div>
               </div>
               <Button
                 onClick={() => setCreateDialogOpen(true)}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 flex-shrink-0"
+                size="sm"
               >
-                <Plus className="w-4 h-4" /> Create Battle
+                <Plus className="w-4 h-4" />
+                <span className="hidden sm:inline">Create Battle</span>
               </Button>
             </div>
 

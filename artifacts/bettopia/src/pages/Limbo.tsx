@@ -61,7 +61,7 @@ export default function Limbo() {
         <Card className="bg-card/80 border-border overflow-hidden">
           <CardContent className="p-0 flex flex-col md:flex-row">
             {/* Game Area */}
-            <div className="flex-1 p-12 flex items-center justify-center relative min-h-[400px]">
+            <div className="flex-1 p-6 md:p-12 flex items-center justify-center relative min-h-[240px] md:min-h-[400px]">
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary/10 via-background to-background"></div>
               
               <div className="relative z-10 text-center">
@@ -108,7 +108,7 @@ export default function Limbo() {
             </div>
 
             {/* Controls */}
-            <div className="w-full md:w-80 bg-sidebar p-6 border-l border-border flex flex-col gap-6">
+            <div className="w-full md:w-80 bg-sidebar p-6 border-t md:border-t-0 md:border-l border-border flex flex-col gap-6">
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-muted-foreground flex items-center gap-1">Bet Amount (<GemIcon size={12} /> {label})</label>
                 <div className="flex gap-2">
