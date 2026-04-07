@@ -1586,7 +1586,7 @@ export default function Cases() {
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-3">
-                    <div className="text-3xl font-bold italic tracking-tight text-primary">You Won!</div>
+                    <div className="text-3xl font-bold italic tracking-tight text-primary">You Won</div>
                     <div className="flex items-center gap-2 text-3xl font-bold text-white">
                       {fmt(wonItems.reduce((s, i) => s + i.value, 0))} <GemIcon size={22} />
                     </div>
