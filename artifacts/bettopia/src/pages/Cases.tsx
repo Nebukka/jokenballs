@@ -1232,7 +1232,7 @@ export default function Cases() {
                 (() => {
                   const vc = getVConfig(openCount);
                   return (
-                    <div style={{ display: "flex", gap: 16, justifyContent: "center", padding: "12px 16px" }}>
+                    <div style={{ display: "flex", gap: 28, justifyContent: "center", padding: "12px 20px" }}>
                       {Array.from({ length: openCount }).map((_, idx) => {
                         const colItems = staticReel.length >= 3
                           ? [
@@ -1267,7 +1267,7 @@ export default function Cases() {
                     (() => {
                       const vc = getVConfig(reelItemsPerReel.length || openCount);
                       return (
-                        <div style={{ display: "flex", gap: 16, justifyContent: "center", padding: "12px 16px" }}>
+                        <div style={{ display: "flex", gap: 28, justifyContent: "center", padding: "12px 20px" }}>
                           {reelItemsPerReel.map((reelItems, idx) => {
                             const isBonus = bonusReelIndices.has(idx);
                             const isPurpleBonus = purpleBonusReelIndices.has(idx);
