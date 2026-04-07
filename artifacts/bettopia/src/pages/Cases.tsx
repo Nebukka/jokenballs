@@ -765,6 +765,22 @@ export default function Cases() {
       });
     }, 50);
 
+    // Snap winning item to exact center after spin animation completes
+    setTimeout(() => {
+      reelRefs.current.forEach((ref) => {
+        if (ref) {
+          if (isVertical) {
+            const snapScroll = WINNING_INDEX * getVConfig(openCount).step;
+            ref.style.transition = "transform 300ms cubic-bezier(0.25, 0, 0, 1)";
+            ref.style.transform = `translateY(-${snapScroll}px)`;
+          } else {
+            ref.style.transition = "transform 300ms cubic-bezier(0.25, 0, 0, 1)";
+            ref.style.transform = `translateX(-${WINNING_INDEX * ITEM_WIDTH}px)`;
+          }
+        }
+      });
+    }, duration + 60);
+
     setTimeout(() => {
       stopTickMonitors();
       const purpleIndices = new Set<number>(
@@ -834,6 +850,22 @@ export default function Cases() {
               }
             });
           }, 50);
+
+          // Snap bonus reels to exact center after bonus spin completes
+          setTimeout(() => {
+            reelRefs.current.forEach((ref, idx) => {
+              if (ref && allBonusIndices.has(idx)) {
+                if (isVertical) {
+                  const snapScroll = WINNING_INDEX * getVConfig(openCount).step;
+                  ref.style.transition = "transform 300ms cubic-bezier(0.25, 0, 0, 1)";
+                  ref.style.transform = `translateY(-${snapScroll}px)`;
+                } else {
+                  ref.style.transition = "transform 300ms cubic-bezier(0.25, 0, 0, 1)";
+                  ref.style.transform = `translateX(-${WINNING_INDEX * ITEM_WIDTH}px)`;
+                }
+              }
+            });
+          }, bonusDuration + 60);
 
           setTimeout(() => {
             stopTickMonitors();
