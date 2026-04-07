@@ -283,7 +283,7 @@ function VerticalReelItemBox({ item, height = 108 }: { item: CaseItem; height?: 
           width: "100%",
           background: "rgba(255,255,255,0.04)",
           borderLeft: `3px solid ${hex}`,
-          borderRight: "1px solid rgba(255,255,255,0.06)",
+          borderRight: `3px solid ${hex}`,
         }}
       >
         <div style={{ filter: `drop-shadow(0 0 8px ${hex}bb)` }}>
