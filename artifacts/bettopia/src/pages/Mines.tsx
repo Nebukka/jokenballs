@@ -51,6 +51,54 @@ function playDiamondSound() {
   osc2.stop(now + 0.25);
 }
 
+function playCashoutSound() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  /* Ascending coin-chime cascade */
+  const notes = [523, 659, 784, 1047, 1319];
+  notes.forEach((freq, i) => {
+    const onset = i * 0.07;
+
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now + onset);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.04, now + onset + 0.12);
+
+    const harm = ctx.createOscillator();
+    harm.type = "triangle";
+    harm.frequency.setValueAtTime(freq * 2, now + onset);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, now + onset);
+    gain.gain.linearRampToValueAtTime(0.16, now + onset + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + onset + 0.38);
+
+    const harmGain = ctx.createGain();
+    harmGain.gain.setValueAtTime(0, now + onset);
+    harmGain.gain.linearRampToValueAtTime(0.06, now + onset + 0.01);
+    harmGain.gain.exponentialRampToValueAtTime(0.001, now + onset + 0.22);
+
+    osc.connect(gain); gain.connect(ctx.destination);
+    harm.connect(harmGain); harmGain.connect(ctx.destination);
+
+    osc.start(now + onset); osc.stop(now + onset + 0.42);
+    harm.start(now + onset); harm.stop(now + onset + 0.26);
+  });
+
+  /* Low warm "cash" thud at the start */
+  const thud = ctx.createOscillator();
+  thud.type = "sine";
+  thud.frequency.setValueAtTime(180, now);
+  thud.frequency.exponentialRampToValueAtTime(60, now + 0.18);
+  const thudGain = ctx.createGain();
+  thudGain.gain.setValueAtTime(0.22, now);
+  thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+  thud.connect(thudGain); thudGain.connect(ctx.destination);
+  thud.start(now); thud.stop(now + 0.25);
+}
+
 function playExplosionSound() {
   const ctx = getAudioCtx();
   if (!ctx) return;
@@ -182,6 +230,7 @@ export default function Mines() {
 
     cashoutMutation.mutate({ data: { gameId } }, {
       onSuccess: (res) => {
+        playCashoutSound();
         if (typeof (res as any).newBalance === "number") {
           updateUser({ balance: (res as any).newBalance });
         }
