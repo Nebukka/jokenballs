@@ -27,7 +27,7 @@ const REEL_PL = 398;
 
 // Vertical reel constants (2-4 case opens)
 const ITEM_V_HEIGHT = 104;
-const ITEM_V_GAP = 8;
+const ITEM_V_GAP = 20;
 const ITEM_V_STEP = ITEM_V_HEIGHT + ITEM_V_GAP;
 const ITEM_V_CONTAINER_H = 3 * ITEM_V_HEIGHT + 2 * ITEM_V_GAP;
 
@@ -592,9 +592,21 @@ export default function Cases() {
 
   const resetReels = () => {
     reelRefs.current.forEach((ref) => {
-      if (ref) { ref.style.transition = "none"; ref.style.transform = "translateX(0)"; }
+      if (ref) { ref.style.transition = "none"; ref.style.transform = "none"; }
     });
+    reelRefs.current = [];
   };
+
+  // Flush stale reel items & refs when the user switches count while not spinning
+  React.useEffect(() => {
+    if (!isSpinning) {
+      setReelItemsPerReel([]);
+      reelRefs.current.forEach((ref) => {
+        if (ref) { ref.style.transition = "none"; ref.style.transform = "none"; }
+      });
+      reelRefs.current = [];
+    }
+  }, [openCount]);
 
   const startOpening = (c: Case) => {
     initAudio();
@@ -1244,7 +1256,10 @@ export default function Cases() {
                               <div style={{ position: "relative", height: ITEM_V_CONTAINER_H, overflow: "hidden", borderRadius: 8, background: "#080810" }}>
                                 <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to bottom, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
                                 <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to top, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
-                                <div style={{ position: "absolute", top: ITEM_V_STEP, left: 2, right: 2, height: ITEM_V_HEIGHT, border: `2px solid ${lineColor}`, borderRadius: 6, zIndex: 1, pointerEvents: "none", boxShadow: `0 0 10px ${lineColor}55` }} />
+                                {/* Top horizontal line */}
+                                <div style={{ position: "absolute", top: ITEM_V_STEP - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
+                                {/* Bottom horizontal line */}
+                                <div style={{ position: "absolute", top: ITEM_V_STEP + ITEM_V_HEIGHT - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
                                 <div
                                   ref={(el) => { reelRefs.current[idx] = el; }}
                                   style={{ display: "flex", flexDirection: "column", gap: ITEM_V_GAP, paddingTop: ITEM_V_STEP }}
