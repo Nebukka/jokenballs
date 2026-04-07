@@ -196,7 +196,7 @@ export default function Cross() {
                 return (
                   <div key={r} className="flex items-center gap-2 w-full" style={{ maxWidth: cfg.tilesPerRow * 80 + 90 }}>
                     {/* Multiplier label */}
-                    <div className={`text-sm font-bold font-mono w-20 text-right flex-shrink-0 transition-colors ${
+                    <div className={`text-base font-bold font-mono w-24 text-right flex-shrink-0 transition-colors ${
                       isActive ? "text-primary" : isPassed ? "text-green-400" : isLostRow ? "text-destructive" : "text-muted-foreground/50"
                     }`}>
                       {cfg.mults[r].toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}×
