@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "./contexts/AuthContext";
 import { CrashGameProvider } from "./contexts/CrashGameContext";
 import { CurrencyProvider } from "./contexts/CurrencyContext";
+import { useNotifications } from "./hooks/use-notifications";
 import NotFound from "@/pages/not-found";
 
 import Home from "./pages/Home";
@@ -20,6 +21,11 @@ import Mines from "./pages/Mines";
 import Tower from "./pages/Cross";
 
 const queryClient = new QueryClient();
+
+function NotificationPoller() {
+  useNotifications();
+  return null;
+}
 
 function Router() {
   return (
@@ -46,6 +52,7 @@ function App() {
         <CurrencyProvider>
           <CrashGameProvider>
             <TooltipProvider>
+              <NotificationPoller />
               <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
                 <Router />
               </WouterRouter>

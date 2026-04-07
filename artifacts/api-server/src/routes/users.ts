@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, usersTable } from "@workspace/db";
+import { db, usersTable, notificationsTable } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 import { requireAuth } from "./auth";
 
@@ -53,6 +53,12 @@ router.post("/users/:id/tip", requireAuth, async (req: any, res) => {
       return;
     }
 
+    const amountDisplay = currency === "DL"
+      ? `${Number(amount).toLocaleString()} DL`
+      : currency === "WL"
+        ? `${Number(amount).toLocaleString()} WL (${amountInDL} DL)`
+        : `${Number(amount).toLocaleString()} BGL (${amountInDL} DL)`;
+
     await db.transaction(async (tx) => {
       await tx.update(usersTable)
         .set({ balance: sql`${usersTable.balance} - ${amountInDL}` })
@@ -60,6 +66,11 @@ router.post("/users/:id/tip", requireAuth, async (req: any, res) => {
       await tx.update(usersTable)
         .set({ balance: sql`${usersTable.balance} + ${amountInDL}` })
         .where(eq(usersTable.id, recipientId));
+      await tx.insert(notificationsTable).values({
+        userId: recipientId,
+        type: "tip",
+        message: `${req.user.username} tipped you ${amountDisplay}!`,
+      });
     });
 
     res.json({ success: true, amountInDL, currency, amount: Number(amount), recipient: recipients[0].username });
