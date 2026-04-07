@@ -1199,7 +1199,8 @@ export default function Cases() {
             {/* Reel — always visible. Static 11-item preview in info/result mode, animated 60-item reel while opening */}
             <div className="border-y border-border/20" style={{ background: "#080810" }}>
               {modalMode === "info" || (modalMode === "result" && reelItemsPerReel.length === 0) ? (
-                /* Static 11-item preview */
+                openCount === 1 ? (
+                /* Single horizontal reel preview */
                 <div style={{ position: "relative", height: 148, overflow: "hidden" }}>
                   {/* Left arrow */}
                   <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10, pointerEvents: "none" }}>
@@ -1218,6 +1219,33 @@ export default function Cases() {
                   </div>
                   <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: "#a78bfa", zIndex: 99, pointerEvents: "none" }} />
                 </div>
+                ) : (
+                /* Multi-column vertical static preview — immediately reflects openCount */
+                <div style={{ display: "flex", gap: 8, justifyContent: "center", padding: "12px 16px" }}>
+                  {Array.from({ length: openCount }).map((_, idx) => {
+                    const colItems = staticReel.length >= 3
+                      ? [
+                          staticReel[idx % staticReel.length],
+                          staticReel[(idx + openCount) % staticReel.length],
+                          staticReel[(idx + openCount * 2) % staticReel.length],
+                        ]
+                      : staticReel.slice(0, 3);
+                    return (
+                      <div key={idx} style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
+                        <div style={{ position: "relative", height: ITEM_V_CONTAINER_H, overflow: "hidden", borderRadius: 8, background: "#080810" }}>
+                          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to bottom, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
+                          <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to top, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
+                          <div style={{ position: "absolute", top: ITEM_V_STEP - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
+                          <div style={{ position: "absolute", top: ITEM_V_STEP + ITEM_V_HEIGHT - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
+                          <div style={{ display: "flex", flexDirection: "column", gap: ITEM_V_GAP, paddingTop: ITEM_V_STEP }}>
+                            {colItems.map((item, i) => item && <VerticalReelItemBox key={i} item={item} />)}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                )
               ) : (
                 /* Animated reels */
                 <>
