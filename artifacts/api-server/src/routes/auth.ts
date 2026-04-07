@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, usersTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 
@@ -101,7 +101,7 @@ router.post("/auth/login", async (req, res) => {
       res.status(400).json({ error: "Username and password required" });
       return;
     }
-    const users = await db.select().from(usersTable).where(eq(usersTable.username, username)).limit(1);
+    const users = await db.select().from(usersTable).where(eq(sql`LOWER(${usersTable.username})`, username.toLowerCase())).limit(1);
     if (!users.length) {
       res.status(401).json({ error: "Invalid credentials" });
       return;
