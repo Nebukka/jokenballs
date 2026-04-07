@@ -749,14 +749,14 @@ export default function Cases() {
       updated.forEach((_, idx) => {
         const ref = reelRefs.current[idx];
         if (ref) {
-          const randomOffset = isVertical ? (Math.floor(Math.random() * 60) - 30) : 0;
+          const randomOffset = isVertical ? (Math.floor(Math.random() * 60) - 30) : (Math.floor(Math.random() * 40) - 20);
           if (isVertical) {
             const targetScroll = WINNING_INDEX * getVConfig(openCount).step + randomOffset;
             ref.style.transition = `transform ${duration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
             ref.style.transform = `translateY(-${targetScroll}px)`;
             startTickMonitor(ref, true);
           } else {
-            const targetScroll = WINNING_INDEX * ITEM_WIDTH;
+            const targetScroll = WINNING_INDEX * ITEM_WIDTH + randomOffset;
             ref.style.transition = `transform ${duration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
             ref.style.transform = `translateX(-${targetScroll}px)`;
             startTickMonitor(ref, false);
@@ -819,14 +819,14 @@ export default function Cases() {
               if (!allBonusIndices.has(idx)) return;
               const ref = reelRefs.current[idx];
               if (ref) {
-                const randomOffset = isVertical ? (Math.floor(Math.random() * 60) - 30) : 0;
+                const randomOffset = isVertical ? (Math.floor(Math.random() * 60) - 30) : (Math.floor(Math.random() * 40) - 20);
                 if (isVertical) {
                   const targetScroll = WINNING_INDEX * getVConfig(openCount).step + randomOffset;
                   ref.style.transition = `transform ${bonusDuration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
                   ref.style.transform = `translateY(-${targetScroll}px)`;
                   startTickMonitor(ref, true);
                 } else {
-                  const targetScroll = WINNING_INDEX * ITEM_WIDTH;
+                  const targetScroll = WINNING_INDEX * ITEM_WIDTH + randomOffset;
                   ref.style.transition = `transform ${bonusDuration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
                   ref.style.transform = `translateX(-${targetScroll}px)`;
                   startTickMonitor(ref, false);
@@ -1534,8 +1534,8 @@ export default function Cases() {
               </div>
             </div>
 
-            {/* Won items — result mode */}
-            {modalMode === "result" && wonItems.length > 0 && (
+            {/* Won items — result mode (only shown for multi-case opens) */}
+            {modalMode === "result" && wonItems.length > 0 && openCount > 1 && (
               <div className="flex flex-col items-center py-8 gap-5 border-b border-border/20 px-6">
                 {isDemoSpin ? (
                   <div className="flex flex-col items-center gap-1">
