@@ -30,7 +30,7 @@ function renderMessageWithMentions(
           className="font-bold transition-all duration-150 hover:opacity-80"
           style={{
             color: "#ffffff",
-            textShadow: "0 0 6px rgba(255,255,255,0.9), 0 0 12px rgba(255,255,255,0.5)",
+            textShadow: "0 0 5px rgba(255,255,255,0.35), 0 0 10px rgba(255,255,255,0.15)",
           }}
         >
           {part}
