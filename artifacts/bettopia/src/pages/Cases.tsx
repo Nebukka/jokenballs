@@ -28,15 +28,15 @@ const REEL_PL = 398;
 // Reel background — matches the chat sidebar
 const REEL_BG = "hsl(var(--sidebar))";
 
-// Per-count vertical reel sizing
-function getVConfig(count: number) {
-  // count 2 → big items (same visual size as single-case 1)
-  // count 3-4 → smaller items that fit side by side
-  const itemH = count === 2 ? 148 : 108;
-  const gap   = count === 2 ? 20  : 14;
-  const step  = itemH + gap;
-  const containerH = 3 * itemH + 2 * gap;
-  return { itemH, gap, step, containerH };
+// Vertical reel config — same container as the single-case reel (168px),
+// large items centered with spacing so neighbors peek at top/bottom
+function getVConfig(_count: number) {
+  const containerH = 168; // matches the single-case horizontal reel height
+  const itemH      = 144; // large items — nearly full-height, same visual weight
+  const gap        = 18;  // spacing between items so neighbors peek slightly
+  const step       = itemH + gap;                         // 162px
+  const paddingTop = Math.round((containerH - itemH) / 2); // 12px — centers item in container
+  return { containerH, itemH, gap, step, paddingTop };
 }
 
 const CHEST_COLORS = [
@@ -1246,9 +1246,9 @@ export default function Cases() {
                             <div style={{ position: "relative", height: vc.containerH, overflow: "hidden", borderRadius: 8, background: REEL_BG }}>
                               <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to bottom, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
                               <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to top, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
-                              <div style={{ position: "absolute", top: vc.step - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
-                              <div style={{ position: "absolute", top: vc.step + vc.itemH - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
-                              <div style={{ display: "flex", flexDirection: "column", gap: vc.gap, paddingTop: vc.step }}>
+                              <div style={{ position: "absolute", top: vc.paddingTop - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
+                              <div style={{ position: "absolute", top: vc.paddingTop + vc.itemH - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
+                              <div style={{ display: "flex", flexDirection: "column", gap: vc.gap, paddingTop: vc.paddingTop }}>
                                 {colItems.map((item, i) => item && <VerticalReelItemBox key={i} item={item} height={vc.itemH} />)}
                               </div>
                             </div>
@@ -1300,11 +1300,11 @@ export default function Cases() {
                                   <div style={{ position: "relative", height: vc.containerH, overflow: "hidden", borderRadius: 8, background: REEL_BG }}>
                                     <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to bottom, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
                                     <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to top, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
-                                    <div style={{ position: "absolute", top: vc.step - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
-                                    <div style={{ position: "absolute", top: vc.step + vc.itemH - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
+                                    <div style={{ position: "absolute", top: vc.paddingTop - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
+                                    <div style={{ position: "absolute", top: vc.paddingTop + vc.itemH - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
                                     <div
                                       ref={(el) => { reelRefs.current[idx] = el; }}
-                                      style={{ display: "flex", flexDirection: "column", gap: vc.gap, paddingTop: vc.step }}
+                                      style={{ display: "flex", flexDirection: "column", gap: vc.gap, paddingTop: vc.paddingTop }}
                                     >
                                       {reelItems.map((item, i) => <VerticalReelItemBox key={i} item={item} height={vc.itemH} />)}
                                     </div>
