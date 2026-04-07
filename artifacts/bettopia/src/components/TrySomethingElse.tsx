@@ -1,8 +1,43 @@
 import { Link } from "wouter";
+import caseBattleSrc from "@assets/casebattle_1775523643333.png";
+import treasureChestSrc from "@assets/treasure_chest_1775523748232.webp";
 
-type Game = "crash" | "limbo" | "mines" | "tower";
+type Game = "crash" | "limbo" | "mines" | "tower" | "cases" | "battles";
 
-const GAMES: { id: Game; label: string; path: string; icon: React.ReactNode }[] = [
+interface GameDef {
+  id: Game;
+  label: string;
+  path: string;
+  icon: React.ReactNode;
+}
+
+const GAMES: GameDef[] = [
+  {
+    id: "battles",
+    label: "Case Battles",
+    path: "/battles",
+    icon: (
+      <img
+        src={caseBattleSrc}
+        alt="Case Battles"
+        className="w-full h-full object-contain"
+        style={{ mixBlendMode: "screen" }}
+      />
+    ),
+  },
+  {
+    id: "cases",
+    label: "Cases",
+    path: "/cases",
+    icon: (
+      <img
+        src={treasureChestSrc}
+        alt="Cases"
+        className="w-full h-full object-contain"
+        style={{ imageRendering: "pixelated" }}
+      />
+    ),
+  },
   {
     id: "crash",
     label: "Crash",
