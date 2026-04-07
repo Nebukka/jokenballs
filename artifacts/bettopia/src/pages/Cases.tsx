@@ -272,13 +272,26 @@ function VerticalReelItemBox({ item, height = 108 }: { item: CaseItem; height?: 
   const rarity = rarityFromChance(item.chance);
   const hex = RARITY_HEX[rarity] ?? "#888";
   return (
-    <div
-      className="flex items-center justify-center flex-shrink-0"
-      style={{ height, borderLeft: `3px solid ${hex}88`, width: "100%" }}
-    >
-      <div style={{ filter: `drop-shadow(0 0 6px ${hex}99)` }}>
-        <ItemThumbnail item={item} size="md" />
+    <div className="flex-shrink-0" style={{ height, width: "100%", position: "relative" }}>
+      {/* Top separator line */}
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1, background: "rgba(255,255,255,0.10)", zIndex: 2 }} />
+      {/* Grey card */}
+      <div
+        className="flex items-center justify-center"
+        style={{
+          height: "100%",
+          width: "100%",
+          background: "rgba(255,255,255,0.04)",
+          borderLeft: `3px solid ${hex}`,
+          borderRight: "1px solid rgba(255,255,255,0.06)",
+        }}
+      >
+        <div style={{ filter: `drop-shadow(0 0 8px ${hex}bb)` }}>
+          <ItemThumbnail item={item} size="md" />
+        </div>
       </div>
+      {/* Bottom separator line */}
+      <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 1, background: "rgba(255,255,255,0.10)", zIndex: 2 }} />
     </div>
   );
 }
