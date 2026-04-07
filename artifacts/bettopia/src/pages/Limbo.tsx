@@ -83,12 +83,12 @@ export default function Limbo() {
 
       const g = ctx.createGain();
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(i === notes.length - 1 ? 0.32 : 0.22, t + 0.015);
+      g.gain.linearRampToValueAtTime(i === notes.length - 1 ? 0.24 : 0.16, t + 0.015);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
 
       const g2 = ctx.createGain();
       g2.gain.setValueAtTime(0, t);
-      g2.gain.linearRampToValueAtTime(0.06, t + 0.015);
+      g2.gain.linearRampToValueAtTime(0.045, t + 0.015);
       g2.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
 
       osc.connect(g);   g.connect(ctx.destination);
