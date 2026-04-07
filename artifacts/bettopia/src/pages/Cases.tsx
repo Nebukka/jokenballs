@@ -1369,20 +1369,19 @@ export default function Cases() {
                                     >
                                       {reelItems.map((item, i) => <VerticalReelItemBox key={i} item={item} height={vc.itemH} />)}
                                     </div>
-                                    {/* Item info overlay — result mode */}
-                                    {modalMode === "result" && wonItems[idx] && (() => {
-                                      const wi = wonItems[idx];
-                                      const wr = rarityFromChance(wi.chance);
-                                      const hex = RARITY_HEX[wr] ?? "#888";
-                                      return (
-                                        <div style={{ position: "absolute", top: vc.paddingTop, height: vc.itemH, left: 0, right: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", zIndex: 200, gap: 3, pointerEvents: "none" }}>
-                                          <div style={{ fontSize: 10, fontWeight: 800, color: hex, letterSpacing: "0.06em", textTransform: "uppercase", textShadow: "0 1px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.7)" }}>{getRarityLabel(wr)}</div>
-                                          <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3, textShadow: "0 1px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.7)" }}>{fmt(wi.value)} <GemIcon size={11} /></div>
-                                        </div>
-                                      );
-                                    })()}
                                   </div>
                                 )}
+                                {modalMode === "result" && wonItems[idx] && (() => {
+                                  const wi = wonItems[idx];
+                                  const wr = rarityFromChance(wi.chance);
+                                  const hex = RARITY_HEX[wr] ?? "#888";
+                                  return (
+                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, paddingTop: 6 }}>
+                                      <div style={{ fontSize: 10, fontWeight: 800, color: hex, letterSpacing: "0.06em", textTransform: "uppercase" }}>{getRarityLabel(wr)}</div>
+                                      <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3 }}>{fmt(wi.value)} <GemIcon size={11} /></div>
+                                    </div>
+                                  );
+                                })()}
                                 {modalMode === "bonus_spin" && isPurpleBonus && (
                                   <div className="text-center text-[10px] font-bold animate-pulse mt-1 uppercase" style={{ color: "#c084fc" }}>⚡ Ultra!</div>
                                 )}
@@ -1403,7 +1402,8 @@ export default function Cases() {
                         const isPurpleBonus = purpleBonusReelIndices.has(idx);
                         const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : isBonus && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
                         return (
-                          <div key={idx} style={{ position: "relative", height: 168, overflow: "hidden" }}>
+                          <div key={idx}>
+                          <div style={{ position: "relative", height: 168, overflow: "hidden" }}>
                             {modalMode === "bonus_orb" && isPurpleBonus ? (
                               <motion.div
                                 key={`orb-purple-${idx}`}
@@ -1450,18 +1450,6 @@ export default function Cases() {
                                 >
                                   {reelItems.map((item, i) => <ReelItemBox key={i} item={item} rowHeight={168} />)}
                                 </div>
-                                {/* Item info overlay — result mode */}
-                                {modalMode === "result" && wonItems[idx] && (() => {
-                                  const wi = wonItems[idx];
-                                  const wr = rarityFromChance(wi.chance);
-                                  const hex = RARITY_HEX[wr] ?? "#888";
-                                  return (
-                                    <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", width: 112, top: 0, bottom: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", zIndex: 200, gap: 3, pointerEvents: "none" }}>
-                                      <div style={{ fontSize: 10, fontWeight: 800, color: hex, letterSpacing: "0.06em", textTransform: "uppercase", textShadow: "0 1px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.7)" }}>{getRarityLabel(wr)}</div>
-                                      <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3, textShadow: "0 1px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.7)" }}>{fmt(wi.value)} <GemIcon size={11} /></div>
-                                    </div>
-                                  );
-                                })()}
                               </>
                             )}
                             {modalMode === "bonus_spin" && isPurpleBonus && (
@@ -1474,6 +1462,13 @@ export default function Cases() {
                                 🔥 Bonus Spin — Rare Items Only!
                               </div>
                             )}
+                          </div>
+                          {modalMode === "result" && wonItems[idx] && (
+                            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, paddingTop: 6 }}>
+                              <div style={{ fontSize: 10, fontWeight: 800, color: RARITY_HEX[rarityFromChance(wonItems[idx].chance)] ?? "#888", letterSpacing: "0.06em", textTransform: "uppercase" }}>{getRarityLabel(rarityFromChance(wonItems[idx].chance))}</div>
+                              <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3 }}>{fmt(wonItems[idx].value)} <GemIcon size={11} /></div>
+                            </div>
+                          )}
                           </div>
                         );
                       })}
