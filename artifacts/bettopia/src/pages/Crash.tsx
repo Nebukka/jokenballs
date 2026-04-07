@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Layout } from "../components/Layout";
 import { GemIcon } from "../components/GemIcon";
+import { TrySomethingElse } from "../components/TrySomethingElse";
 import { useAuth } from "../contexts/AuthContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useCrashGame, GRAPH_W, GRAPH_H } from "../contexts/CrashGameContext";
@@ -377,6 +378,7 @@ export default function Crash() {
           </CardContent>
         </Card>
       </div>
+      <TrySomethingElse current="crash" />
     </Layout>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Layout } from "../components/Layout";
+import { TrySomethingElse } from "../components/TrySomethingElse";
 import { useAuth } from "../contexts/AuthContext";
 import { GemIcon } from "../components/GemIcon";
 import { useCurrency } from "../contexts/CurrencyContext";
@@ -353,6 +354,7 @@ export default function Cross() {
           </CardContent>
         </Card>
       </div>
+      <TrySomethingElse current="tower" />
     </Layout>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useRef } from "react";
 import navalMineSrc from "@assets/naval_mine_1775530215571.webp";
 import { Layout } from "../components/Layout";
+import { TrySomethingElse } from "../components/TrySomethingElse";
 import { useStartMines, useRevealMines, useCashoutMines } from "@workspace/api-client-react";
 import { GemIcon } from "../components/GemIcon";
 import { useAuth } from "../contexts/AuthContext";
@@ -359,6 +360,7 @@ export default function Mines() {
           </CardContent>
         </Card>
       </div>
+      <TrySomethingElse current="mines" />
     </Layout>
   );
 }

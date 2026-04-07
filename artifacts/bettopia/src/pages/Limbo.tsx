@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Layout } from "../components/Layout";
+import { TrySomethingElse } from "../components/TrySomethingElse";
 import { usePlayLimbo } from "@workspace/api-client-react";
 import { GemIcon } from "../components/GemIcon";
 import { useAuth } from "../contexts/AuthContext";
@@ -254,6 +255,7 @@ export default function Limbo() {
           </CardContent>
         </Card>
       </div>
+      <TrySomethingElse current="limbo" />
     </Layout>
   );
 }
