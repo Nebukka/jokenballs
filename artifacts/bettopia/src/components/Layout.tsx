@@ -5,11 +5,11 @@ import { BottomNav } from "./BottomNav";
 import { MessageSquare } from "lucide-react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 768);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 1024);
 
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth < 768) {
+      if (window.innerWidth < 1024) {
         setSidebarOpen(false);
       }
     };
@@ -43,7 +43,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <Navbar sidebarOpen={sidebarOpen} />
       <main
         className={`pt-16 pb-16 md:pb-0 min-h-[100dvh] transition-all duration-300 ${
-          sidebarOpen ? "md:pl-72" : "pl-0"
+          sidebarOpen ? "lg:pl-72" : "pl-0"
         }`}
       >
         <div className="p-3 sm:p-6">
