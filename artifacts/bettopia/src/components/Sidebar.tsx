@@ -1,0 +1,153 @@
+import React, { useState, useEffect, useRef } from "react";
+import { useGetChatMessages, useSendChatMessage } from "@workspace/api-client-react";
+import { useAuth } from "../contexts/AuthContext";
+import { Input } from "./ui/input";
+import { Button } from "./ui/button";
+import { ScrollArea } from "./ui/scroll-area";
+import { Send, X } from "lucide-react";
+import { Link } from "wouter";
+import { UserAvatar } from "./UserAvatar";
+import { UserProfileModal } from "./UserProfileModal";
+
+interface SidebarProps {
+  isOpen: boolean;
+  onToggle: () => void;
+}
+
+export function Sidebar({ isOpen, onToggle }: SidebarProps) {
+  const { user } = useAuth();
+  const [message, setMessage] = useState("");
+  const [profileUserId, setProfileUserId] = useState<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const { data: messages = [] } = useGetChatMessages({
+    query: {
+      refetchInterval: 1500,
+      refetchIntervalInBackground: true,
+    }
+  });
+
+  const onlineCount = React.useMemo(() => {
+    const unique = new Set(messages.slice(-50).map((m) => m.username));
+    return Math.max(unique.size, 1);
+  }, [messages]);
+
+  const sendMessage = useSendChatMessage();
+
+  const handleSend = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!message.trim() || !user) return;
+
+    sendMessage.mutate({ data: { message: message.trim() } }, {
+      onSuccess: () => {
+        setMessage("");
+      }
+    });
+  };
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  if (!isOpen) return null;
+
+  return (
+    <>
+      <aside className="w-72 border-r border-sidebar-border bg-sidebar flex flex-col h-[100dvh] fixed left-0 top-0 bottom-0 z-40">
+        <div className="p-4 border-b border-sidebar-border flex items-center justify-between">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="font-bold text-lg text-primary">Live Chat</h2>
+            <div className="flex items-center gap-1 bg-green-500/10 border border-green-500/30 px-1.5 py-0.5 rounded-full">
+              <div className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+              <span className="text-green-400 text-xs font-semibold">LIVE</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <div className="w-2 h-2 rounded-full bg-green-400" />
+              <span className="text-green-400 text-xs font-semibold">{onlineCount} Online</span>
+            </div>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+            onClick={onToggle}
+            title="Close chat"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+          <div className="space-y-4">
+            {messages.length === 0 && (
+              <p className="text-xs text-muted-foreground/50 text-center py-4">No messages yet. Say hi!</p>
+            )}
+
+            {messages.map((msg) => {
+              const time = new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+              const uid = msg.userId;
+              return (
+                <div key={msg.id} className="text-lg">
+                  <div className="flex items-start gap-2">
+                    <button
+                      className="w-7 h-7 rounded-full overflow-hidden border border-border/50 flex-shrink-0 mt-0.5 cursor-pointer hover:ring-2 hover:ring-primary/50 transition-all"
+                      onClick={() => setProfileUserId(uid)}
+                      title={`View ${msg.username}'s profile`}
+                    >
+                      <UserAvatar avatar={(msg as any).avatar} size={28} />
+                    </button>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-1 mb-0.5">
+                        <span className="font-bold flex items-center gap-1.5 min-w-0">
+                          <button
+                            className="truncate text-foreground/90 hover:text-primary transition-colors cursor-pointer"
+                            onClick={() => setProfileUserId(uid)}
+                          >
+                            {msg.username}
+                          </button>
+                          {msg.username === "Cylax" && (
+                            <span className="text-xs font-black flex-shrink-0" style={{ color: "#f472b6", textShadow: "0 0 8px #f472b6, 0 0 16px #f472b6aa" }}>OWNER</span>
+                          )}
+                        </span>
+                        <span className="text-base text-muted-foreground/50 flex-shrink-0">{time}</span>
+                      </div>
+                      <p className="text-muted-foreground break-words">{msg.message}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </ScrollArea>
+
+        <div className="p-4 border-t border-sidebar-border">
+          {user ? (
+            <form onSubmit={handleSend} className="flex gap-2">
+              <Input
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Say something..."
+                className="flex-1 bg-input/50"
+                maxLength={200}
+              />
+              <Button type="submit" size="icon" disabled={!message.trim() || sendMessage.isPending}>
+                <Send className="h-4 w-4" />
+              </Button>
+            </form>
+          ) : (
+            <Link href="/login" className="flex items-center justify-center w-full bg-input/50 text-muted-foreground text-sm p-2 rounded-md hover:bg-input hover:text-foreground transition-colors">
+              Login to chat
+            </Link>
+          )}
+        </div>
+      </aside>
+
+      <UserProfileModal
+        userId={profileUserId}
+        onClose={() => setProfileUserId(null)}
+      />
+    </>
+  );
+}

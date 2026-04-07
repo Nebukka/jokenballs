@@ -1,0 +1,24 @@
+import { Router, type IRouter } from "express";
+import healthRouter from "./health";
+import authRouter from "./auth";
+import casesRouter from "./cases";
+import battlesRouter from "./battles";
+import gamesRouter from "./games";
+import chatRouter from "./chat";
+import leaderboardRouter from "./leaderboard";
+import betsRouter from "./bets";
+import usersRouter from "./users";
+
+const router: IRouter = Router();
+
+router.use(healthRouter);
+router.use(authRouter);
+router.use(casesRouter);
+router.use(battlesRouter);
+router.use(gamesRouter);
+router.use(chatRouter);
+router.use(leaderboardRouter);
+router.use(betsRouter);
+router.use(usersRouter);
+
+export default router;

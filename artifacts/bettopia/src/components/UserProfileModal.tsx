@@ -1,0 +1,248 @@
+import React, { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
+import { UserAvatar } from "./UserAvatar";
+import { TrendingUp, TrendingDown, Calendar, Flame, Gift, CheckCircle } from "lucide-react";
+import { format } from "date-fns";
+import { useAuth } from "../contexts/AuthContext";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import dlIconSrc from "@assets/dl_1775529914183.webp";
+
+interface PublicUser {
+  id: string;
+  username: string;
+  avatar: string | null;
+  level: number;
+  totalWagered: number;
+  allTimeLow: number | null;
+  allTimeHigh: number | null;
+  createdAt: string;
+}
+
+interface UserProfileModalProps {
+  userId: string | null;
+  onClose: () => void;
+}
+
+function StatCard({
+  icon,
+  label,
+  value,
+  color,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  color: string;
+}) {
+  return (
+    <div className={`flex items-center gap-3 rounded-xl p-4 bg-background/60 border border-border/50`}>
+      <div className={`p-2.5 rounded-lg ${color}`}>{icon}</div>
+      <div>
+        <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">{label}</p>
+        <p className="text-lg font-bold">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+function fmtDL(val: number | null | undefined) {
+  if (val == null) return "—";
+  return `${parseFloat(val.toFixed(2)).toLocaleString()} DL`;
+}
+
+export function UserProfileModal({ userId, onClose }: UserProfileModalProps) {
+  const { user: me, token, deltaBalance } = useAuth();
+  const [user, setUser] = useState<PublicUser | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [tipAmount, setTipAmount] = useState("");
+  const [tipping, setTipping] = useState(false);
+  const [tipError, setTipError] = useState<string | null>(null);
+  const [tipSuccess, setTipSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!userId) {
+      setUser(null);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setTipAmount("");
+    setTipError(null);
+    setTipSuccess(null);
+    fetch(`/api/users/${userId}`)
+      .then((r) => {
+        if (!r.ok) throw new Error("Not found");
+        return r.json();
+      })
+      .then((data) => {
+        setUser(data);
+        setLoading(false);
+      })
+      .catch(() => {
+        setError("Could not load profile.");
+        setLoading(false);
+      });
+  }, [userId]);
+
+  const canTip = !!me && !!token && user && me.id !== user.id;
+
+  const handleTip = async () => {
+    if (!canTip || !user) return;
+    const amount = parseFloat(tipAmount);
+    if (!amount || amount <= 0) {
+      setTipError("Enter a valid amount.");
+      return;
+    }
+    if (amount > (me?.balance ?? 0)) {
+      setTipError("Insufficient balance.");
+      return;
+    }
+    setTipping(true);
+    setTipError(null);
+    setTipSuccess(null);
+    try {
+      const res = await fetch(`/api/users/${user.id}/tip`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ amount }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setTipError(data.error ?? "Tip failed.");
+      } else {
+        deltaBalance(-amount);
+        setTipSuccess(`Sent ${amount} DL to ${user.username}!`);
+        setTipAmount("");
+      }
+    } catch {
+      setTipError("Network error. Try again.");
+    } finally {
+      setTipping(false);
+    }
+  };
+
+  const open = !!userId;
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-sm p-0 overflow-hidden border-border bg-card">
+        <DialogTitle className="sr-only">{user?.username ?? "User"} Profile</DialogTitle>
+        <DialogDescription className="sr-only">Public profile for {user?.username ?? "this user"}</DialogDescription>
+        {loading && (
+          <div className="p-10 flex items-center justify-center text-muted-foreground text-sm">
+            Loading…
+          </div>
+        )}
+        {error && (
+          <div className="p-10 flex items-center justify-center text-red-400 text-sm">{error}</div>
+        )}
+        {user && !loading && (
+          <>
+            <div className="relative bg-gradient-to-b from-primary/20 to-transparent pt-8 pb-4 px-6 flex flex-col items-center gap-3">
+              <div className="relative">
+                <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-primary/60 shadow-lg">
+                  <UserAvatar avatar={user.avatar} size={96} />
+                </div>
+                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-xs font-black px-3 py-1 rounded-full border-2 border-background whitespace-nowrap shadow">
+                  LVL {user.level}
+                </div>
+              </div>
+              <div className="mt-2 text-center">
+                <h2 className="text-2xl font-bold tracking-tight">{user.username}</h2>
+                {user.username === "Cylax" && (
+                  <span
+                    className="text-xs font-black"
+                    style={{ color: "#f472b6", textShadow: "0 0 8px #f472b6" }}
+                  >
+                    OWNER
+                  </span>
+                )}
+                <p className="text-xs text-muted-foreground flex items-center gap-1 justify-center mt-1">
+                  <Calendar className="w-3 h-3" />
+                  Joined {user.createdAt ? format(new Date(user.createdAt), "MMM d, yyyy") : "—"}
+                </p>
+              </div>
+            </div>
+
+            <div className="px-5 pb-5 space-y-2.5">
+              <StatCard
+                icon={<Flame className="w-5 h-5" />}
+                label="Total Wagered"
+                value={fmtDL(user.totalWagered)}
+                color="bg-orange-500/10 text-orange-400"
+              />
+              <StatCard
+                icon={<TrendingUp className="w-5 h-5" />}
+                label="All-Time High"
+                value={fmtDL(user.allTimeHigh)}
+                color="bg-green-500/10 text-green-400"
+              />
+              <StatCard
+                icon={<TrendingDown className="w-5 h-5" />}
+                label="All-Time Low"
+                value={fmtDL(user.allTimeLow)}
+                color="bg-red-500/10 text-red-400"
+              />
+
+              {canTip && (
+                <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-2.5">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+                    <Gift className="w-3.5 h-3.5" /> Tip {user.username}
+                  </p>
+                  {tipSuccess ? (
+                    <div className="flex items-center gap-2 text-green-400 text-sm font-semibold">
+                      <CheckCircle className="w-4 h-4" />
+                      {tipSuccess}
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <img
+                          src={dlIconSrc}
+                          alt="DL"
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 object-contain pointer-events-none"
+                          style={{ imageRendering: "pixelated" }}
+                        />
+                        <Input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          placeholder="Amount in DL"
+                          value={tipAmount}
+                          onChange={(e) => {
+                            setTipAmount(e.target.value);
+                            setTipError(null);
+                          }}
+                          onKeyDown={(e) => { if (e.key === "Enter") handleTip(); }}
+                          className="pl-8 h-9 text-sm bg-background/60"
+                          disabled={tipping}
+                        />
+                      </div>
+                      <Button
+                        size="sm"
+                        className="h-9 px-4 shrink-0"
+                        onClick={handleTip}
+                        disabled={tipping || !tipAmount}
+                      >
+                        {tipping ? "…" : "Send"}
+                      </Button>
+                    </div>
+                  )}
+                  {tipError && (
+                    <p className="text-xs text-red-400">{tipError}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
