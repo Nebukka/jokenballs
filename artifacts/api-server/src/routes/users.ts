@@ -5,6 +5,12 @@ import { requireAuth } from "./auth";
 
 const router: IRouter = Router();
 
+const CURRENCY_TO_DL: Record<string, number> = {
+  WL: 0.01,
+  DL: 1,
+  BGL: 100,
+};
+
 router.post("/users/:id/tip", requireAuth, async (req: any, res) => {
   try {
     const recipientId = parseInt(req.params.id, 10);
@@ -19,16 +25,24 @@ router.post("/users/:id/tip", requireAuth, async (req: any, res) => {
       return;
     }
 
-    const amount = parseFloat(req.body.amount);
-    if (!amount || !isFinite(amount) || amount <= 0) {
+    const { amount, currency = "DL" } = req.body as { amount: number; currency?: string };
+    if (!amount || !isFinite(Number(amount)) || Number(amount) <= 0) {
       res.status(400).json({ error: "Invalid tip amount" });
       return;
     }
-    if (amount < 0.01) {
-      res.status(400).json({ error: "Minimum tip is 0.01 DL" });
+
+    const rate = CURRENCY_TO_DL[currency];
+    if (!rate) {
+      res.status(400).json({ error: "Invalid currency. Use WL, DL, or BGL." });
       return;
     }
-    if (req.user.balance < amount) {
+
+    const amountInDL = parseFloat((Number(amount) * rate).toFixed(4));
+    if (amountInDL < 0.0001) {
+      res.status(400).json({ error: "Tip amount too small" });
+      return;
+    }
+    if (req.user.balance < amountInDL) {
       res.status(400).json({ error: "Insufficient balance" });
       return;
     }
@@ -41,14 +55,14 @@ router.post("/users/:id/tip", requireAuth, async (req: any, res) => {
 
     await db.transaction(async (tx) => {
       await tx.update(usersTable)
-        .set({ balance: sql`${usersTable.balance} - ${amount}` })
+        .set({ balance: sql`${usersTable.balance} - ${amountInDL}` })
         .where(eq(usersTable.id, senderId));
       await tx.update(usersTable)
-        .set({ balance: sql`${usersTable.balance} + ${amount}` })
+        .set({ balance: sql`${usersTable.balance} + ${amountInDL}` })
         .where(eq(usersTable.id, recipientId));
     });
 
-    res.json({ success: true, tipped: amount, recipient: recipients[0].username });
+    res.json({ success: true, amountInDL, currency, amount: Number(amount), recipient: recipients[0].username });
   } catch (err) {
     res.status(500).json({ error: "Internal server error" });
   }
@@ -67,11 +81,14 @@ router.get("/users/:id", async (req, res) => {
       return;
     }
     const u = users[0];
+    const netProfit = u.balance != null ? parseFloat((u.balance - 1000).toFixed(2)) : null;
     res.json({
       id: String(u.id),
       username: u.username,
       avatar: u.avatar,
       level: u.level,
+      balance: u.balance,
+      netProfit,
       totalWagered: u.totalWagered,
       allTimeLow: u.allTimeLow,
       allTimeHigh: u.allTimeHigh,
