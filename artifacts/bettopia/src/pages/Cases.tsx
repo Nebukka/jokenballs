@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogTitle } from "../components/ui/dialog";
 import { Badge } from "../components/ui/badge";
 import { useToast } from "../hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import { Zap, Package, Plus, Trash2, Users, Lock, Star, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, TrendingUp, Layers, Bomb, Activity, Search } from "lucide-react";
+import { Zap, Package, Plus, Trash2, Users, Lock, Star, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, TrendingUp, Layers, Bomb, Activity, Search, ArrowUpDown } from "lucide-react";
 import { Link } from "wouter";
 import caseBattleSrc from "@assets/casebattle_1775523643333.png";
 import chestSrc from "@assets/treasure_chest_1775532728745.webp";
@@ -323,6 +323,7 @@ export default function Cases() {
   const [fastMode, setFastMode] = useState(false);
   const [openCount, setOpenCount] = useState(1);
   const [sortOrder, setSortOrder] = useState<"price_desc" | "price_asc" | "chance_desc" | "chance_asc">("price_desc");
+  const [catalogSort, setCatalogSort] = useState<"price_desc" | "price_asc">("price_desc");
   const reelRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // ── Audio engine ─────────────────────────────────────────────────────────
@@ -1142,9 +1143,18 @@ export default function Cases() {
               <input type="text" value={caseName} onChange={(e) => setCaseName(e.target.value)} placeholder="e.g. My Awesome Case" maxLength={40} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">Item Catalog — click to add</label>
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-muted-foreground">Item Catalog — click to add</label>
+                <button
+                  onClick={() => setCatalogSort((s) => s === "price_desc" ? "price_asc" : "price_desc")}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-border bg-background hover:border-primary/60 hover:bg-primary/10 transition-all text-xs font-semibold text-muted-foreground hover:text-foreground"
+                >
+                  <ArrowUpDown className="w-3 h-3" />
+                  Price: {catalogSort === "price_desc" ? "High → Low" : "Low → High"}
+                </button>
+              </div>
               <div className="flex flex-wrap gap-2">
-                {ITEMS_CATALOG.map((cat) => (
+                {[...ITEMS_CATALOG].sort((a, b) => catalogSort === "price_desc" ? b.value - a.value : a.value - b.value).map((cat) => (
                   <button key={cat.id} onClick={() => addDraftItem(cat)} className="flex items-center gap-4 px-5 py-4 rounded-lg border border-border bg-background hover:border-primary/60 hover:bg-primary/10 transition-all">
                     <img src={cat.imageUrl} alt={cat.name} className="w-16 h-16 object-contain flex-shrink-0" style={{ imageRendering: "pixelated" }} />
                     <div className="text-left">
