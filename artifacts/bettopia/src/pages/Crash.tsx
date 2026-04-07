@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Layout } from "../components/Layout";
 import { GemIcon } from "../components/GemIcon";
 import { useAuth } from "../contexts/AuthContext";
@@ -56,6 +56,149 @@ export default function Crash() {
     phase === "crashed" ? "text-destructive drop-shadow-[0_0_24px_rgba(239,68,68,0.9)]"
     : phase === "playing" ? "text-primary drop-shadow-[0_0_30px_rgba(155,89,182,0.9)]"
     : "text-muted-foreground";
+
+  // ── Audio engine ───────────────────────────────────────────────────────────
+  const audioCtxRef    = useRef<AudioContext | null>(null);
+  const engineSrcRef   = useRef<AudioBufferSourceNode | null>(null);
+  const engineFiltRef  = useRef<BiquadFilterNode | null>(null);
+  const engineGainRef  = useRef<GainNode | null>(null);
+  const prevPhaseRef   = useRef<string>("");
+
+  const getCtx = () => {
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+    }
+    if (audioCtxRef.current.state === "suspended") audioCtxRef.current.resume();
+    return audioCtxRef.current;
+  };
+
+  const stopEngine = () => {
+    if (engineSrcRef.current) {
+      try { engineSrcRef.current.stop(); } catch {}
+      engineSrcRef.current = null;
+    }
+    engineFiltRef.current = null;
+    engineGainRef.current = null;
+  };
+
+  const startEngine = () => {
+    const ctx = getCtx();
+    stopEngine();
+
+    // Looped white-noise buffer (2 s)
+    const sr = ctx.sampleRate;
+    const buf = ctx.createBuffer(1, sr * 2, sr);
+    const d   = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop   = true;
+
+    // Bandpass gives jet-turbine timbre
+    const filt = ctx.createBiquadFilter();
+    filt.type            = "bandpass";
+    filt.frequency.value = 120;
+    filt.Q.value         = 3;
+
+    // Second highshelf adds whine
+    const shelf = ctx.createBiquadFilter();
+    shelf.type            = "highshelf";
+    shelf.frequency.value = 1200;
+    shelf.gain.value      = 6;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.14, ctx.currentTime + 0.8);
+
+    src.connect(filt);
+    filt.connect(shelf);
+    shelf.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+
+    engineSrcRef.current  = src;
+    engineFiltRef.current = filt;
+    engineGainRef.current = gain;
+  };
+
+  const playExplosion = () => {
+    const ctx = getCtx();
+
+    // --- noise burst ---
+    const sr  = ctx.sampleRate;
+    const buf = ctx.createBuffer(1, Math.floor(sr * 0.7), sr);
+    const d   = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const lp = ctx.createBiquadFilter();
+    lp.type            = "lowpass";
+    lp.frequency.value = 900;
+    lp.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.35);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.55, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+
+    src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+    src.start();
+    src.stop(ctx.currentTime + 0.7);
+
+    // --- low thump ---
+    const osc = ctx.createOscillator();
+    osc.type            = "sine";
+    osc.frequency.value = 65;
+    osc.frequency.exponentialRampToValueAtTime(18, ctx.currentTime + 0.15);
+
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.7, ctx.currentTime);
+    tg.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+
+    osc.connect(tg); tg.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.35);
+  };
+
+  // Respond to phase changes
+  useEffect(() => {
+    if (prevPhaseRef.current === phase) return;
+    const prev = prevPhaseRef.current;
+    prevPhaseRef.current = phase;
+
+    if (phase === "playing") {
+      startEngine();
+    } else if (phase === "crashed") {
+      const g = engineGainRef.current;
+      const ctx = audioCtxRef.current;
+      if (g && ctx) {
+        g.gain.cancelScheduledValues(ctx.currentTime);
+        g.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      }
+      setTimeout(stopEngine, 300);
+      playExplosion();
+    } else if (phase === "cooldown" && prev !== "") {
+      stopEngine();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  // Update engine pitch as multiplier rises
+  useEffect(() => {
+    if (phase !== "playing" || !engineFiltRef.current || !audioCtxRef.current) return;
+    // 120 Hz at 1x → ~2400 Hz at ~50x (logarithmic)
+    const freq = 120 * Math.pow(Math.max(currentMult, 1), 0.9);
+    engineFiltRef.current.frequency.setTargetAtTime(
+      Math.min(freq, 3200),
+      audioCtxRef.current.currentTime,
+      0.06
+    );
+  }, [currentMult, phase]);
+
+  // Cleanup on unmount
+  useEffect(() => () => { stopEngine(); }, []);
 
   return (
     <Layout>
@@ -199,7 +342,7 @@ export default function Crash() {
               {/* Action button */}
               <div className="mt-auto">
                 {canBetNow && (
-                  <Button size="lg" className="w-full h-14 text-lg font-bold bg-primary hover:bg-primary/90" onClick={() => placeBet(displayToDl(betAmount), autoCashoutAt)} disabled={!user}>
+                  <Button size="lg" className="w-full h-14 text-lg font-bold bg-primary hover:bg-primary/90" onClick={() => { getCtx(); placeBet(displayToDl(betAmount), autoCashoutAt); }} disabled={!user}>
                     Place Bet
                   </Button>
                 )}
