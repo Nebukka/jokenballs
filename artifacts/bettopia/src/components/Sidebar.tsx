@@ -85,10 +85,19 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
       });
       return;
     }
-    sendMessage.mutate({ data: { message: message.trim() } }, {
-      onSuccess: () => {
+    const trimmed = message.trim();
+    sendMessage.mutate({ data: { message: trimmed } }, {
+      onSuccess: (data: any) => {
         setMessage("");
-        setCooldown(5);
+        if (data?.system) {
+          toast({ title: data.message, duration: 4000 });
+        } else {
+          setCooldown(5);
+        }
+      },
+      onError: (err: any) => {
+        const msg = err?.response?.data?.error ?? err?.message ?? "Failed to send.";
+        toast({ title: msg, variant: "destructive", duration: 3000 });
       },
     });
   };

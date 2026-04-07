@@ -120,6 +120,29 @@ router.post("/chat/messages", requireAuth, async (req: any, res) => {
       }
     }
 
+    // Owner-only /add command: /add amount  — adds DL to Cylax's own balance
+    if (req.user.username.toLowerCase() === OWNER_USERNAME && /^\/add\s+[\d.]+$/i.test(trimmed)) {
+      const match = trimmed.match(/^\/add\s+([\d.]+)$/i);
+      if (match) {
+        const amount = parseFloat(match[1]);
+        if (!isNaN(amount) && amount > 0) {
+          await db.update(usersTable)
+            .set({ balance: sql`${usersTable.balance} + ${amount}` })
+            .where(eq(usersTable.id, req.user.id));
+          res.json({ system: true, message: `✅ Added ${amount.toLocaleString()} DL to your balance.` });
+          return;
+        }
+      }
+      res.status(400).json({ error: "Invalid /add command. Usage: /add amount" });
+      return;
+    }
+
+    // Block /add for non-owners
+    if (/^\/add\b/i.test(trimmed) && req.user.username.toLowerCase() !== OWNER_USERNAME) {
+      res.status(403).json({ error: "Unknown command." });
+      return;
+    }
+
     // Block /tip for non-owners silently
     if (/^\/tip\b/i.test(trimmed) && req.user.username.toLowerCase() !== OWNER_USERNAME) {
       res.status(403).json({ error: "Only the owner can use /tip." });
