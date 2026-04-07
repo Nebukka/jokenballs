@@ -20,7 +20,7 @@ import { GemIcon } from "../components/GemIcon";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { ITEMS_CATALOG, rarityFromChance, type CatalogItem } from "../data/itemsCatalog";
 
-const ITEM_WIDTH = 100;
+const ITEM_WIDTH = 96;
 const ITEM_COUNT = 60;
 const WINNING_INDEX = 45;
 const REEL_PL = 398;
@@ -749,14 +749,14 @@ export default function Cases() {
       updated.forEach((_, idx) => {
         const ref = reelRefs.current[idx];
         if (ref) {
-          const randomOffset = Math.floor(Math.random() * 60) - 30;
+          const randomOffset = isVertical ? (Math.floor(Math.random() * 60) - 30) : 0;
           if (isVertical) {
             const targetScroll = WINNING_INDEX * getVConfig(openCount).step + randomOffset;
             ref.style.transition = `transform ${duration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
             ref.style.transform = `translateY(-${targetScroll}px)`;
             startTickMonitor(ref, true);
           } else {
-            const targetScroll = WINNING_INDEX * ITEM_WIDTH + randomOffset;
+            const targetScroll = WINNING_INDEX * ITEM_WIDTH;
             ref.style.transition = `transform ${duration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
             ref.style.transform = `translateX(-${targetScroll}px)`;
             startTickMonitor(ref, false);
@@ -819,14 +819,14 @@ export default function Cases() {
               if (!allBonusIndices.has(idx)) return;
               const ref = reelRefs.current[idx];
               if (ref) {
-                const randomOffset = Math.floor(Math.random() * 60) - 30;
+                const randomOffset = isVertical ? (Math.floor(Math.random() * 60) - 30) : 0;
                 if (isVertical) {
                   const targetScroll = WINNING_INDEX * getVConfig(openCount).step + randomOffset;
                   ref.style.transition = `transform ${bonusDuration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
                   ref.style.transform = `translateY(-${targetScroll}px)`;
                   startTickMonitor(ref, true);
                 } else {
-                  const targetScroll = WINNING_INDEX * ITEM_WIDTH + randomOffset;
+                  const targetScroll = WINNING_INDEX * ITEM_WIDTH;
                   ref.style.transition = `transform ${bonusDuration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
                   ref.style.transform = `translateX(-${targetScroll}px)`;
                   startTickMonitor(ref, false);
