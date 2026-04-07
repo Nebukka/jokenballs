@@ -1,4 +1,4 @@
-import { pgTable, text, serial, real, jsonb, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, real, jsonb, integer, timestamp, boolean, unique } from "drizzle-orm/pg-core";
 
 export const crashHistoryTable = pgTable("crash_history", {
   id: serial("id").primaryKey(),
@@ -30,6 +30,13 @@ export const gameBetsTable = pgTable("game_bets", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const racePayoutsTable = pgTable("race_payouts", {
+  id: serial("id").primaryKey(),
+  raceStartAt: timestamp("race_start_at").notNull().unique(),
+  paidAt: timestamp("paid_at").notNull().defaultNow(),
+});
+
 export type CrashHistory = typeof crashHistoryTable.$inferSelect;
 export type MinesGame = typeof minesGamesTable.$inferSelect;
 export type GameBet = typeof gameBetsTable.$inferSelect;
+export type RacePayout = typeof racePayoutsTable.$inferSelect;
