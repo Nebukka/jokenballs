@@ -238,6 +238,42 @@ function VerticalItemBox({ item }: { item: CaseItem }) {
   );
 }
 
+/* Reel-only item box — no background, no text, just image + rarity bottom bar */
+function ReelItemBox({ item, highlighted = false }: { item: CaseItem; highlighted?: boolean }) {
+  const rarity = rarityFromChance(item.chance);
+  const hex = RARITY_HEX[rarity] ?? "#888";
+  return (
+    <div
+      className="flex-shrink-0 flex flex-col items-center justify-center relative"
+      style={{ width: 96, height: 148, borderRight: "1px solid rgba(255,255,255,0.05)" }}
+    >
+      {highlighted && (
+        <div style={{ position: "absolute", inset: 0, background: `${hex}22`, pointerEvents: "none" }} />
+      )}
+      <div className="flex-1 w-full flex items-center justify-center" style={{ filter: `drop-shadow(0 0 8px ${hex}99)` }}>
+        <ItemThumbnail item={item} size="md" />
+      </div>
+      <div style={{ height: 3, width: "100%", backgroundColor: hex, opacity: 0.85, flexShrink: 0 }} />
+    </div>
+  );
+}
+
+/* Vertical reel-only item — no text, just image */
+function VerticalReelItemBox({ item }: { item: CaseItem }) {
+  const rarity = rarityFromChance(item.chance);
+  const hex = RARITY_HEX[rarity] ?? "#888";
+  return (
+    <div
+      className="flex items-center justify-center flex-shrink-0"
+      style={{ height: ITEM_V_HEIGHT, borderLeft: `3px solid ${hex}88`, width: "100%" }}
+    >
+      <div style={{ filter: `drop-shadow(0 0 6px ${hex}99)` }}>
+        <ItemThumbnail item={item} size="md" />
+      </div>
+    </div>
+  );
+}
+
 type ModalMode = "info" | "opening" | "bonus_orb" | "bonus_spin" | "result";
 
 interface DraftItem {
@@ -1109,11 +1145,11 @@ export default function Cases() {
     return (
       <Layout>
         {Dialogs}
-        {/* ── Case Detail — two-column layout ── */}
-        <div className="-mx-3 sm:-mx-6 -mt-3 sm:-mt-6 flex flex-col md:flex-row min-h-[calc(100vh-4rem)]">
+        {/* ── Case Detail ── */}
+        <div className="-mx-3 sm:-mx-6 -mt-3 sm:-mt-6 flex flex-col min-h-[calc(100vh-4rem)]">
 
-          {/* ── LEFT: Back → case info → reel/strip → contents ── */}
-          <div className="flex-1 flex flex-col min-w-0 border-r border-border/30">
+          {/* ── Back → case info → reel/strip → controls → contents ── */}
+          <div className="flex-1 flex flex-col min-w-0">
 
             {/* Back button */}
             <div className="px-6 pt-5 pb-2">
@@ -1148,15 +1184,15 @@ export default function Cases() {
             </div>
 
             {/* Reel — always visible. Static 11-item preview in info/result mode, animated 60-item reel while opening */}
-            <div className="bg-black/20 border-y border-border/20">
+            <div className="border-y border-border/20" style={{ background: "#080810" }}>
               {modalMode === "info" || (modalMode === "result" && reelItemsPerReel.length === 0) ? (
                 /* Static 11-item preview */
                 <div style={{ position: "relative", height: 148 }}>
                   <div style={{ position: "absolute", inset: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 80, background: "linear-gradient(to right, rgba(0,0,0,0.5), transparent)", zIndex: 1, pointerEvents: "none" }} />
-                    <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 80, background: "linear-gradient(to left, rgba(0,0,0,0.5), transparent)", zIndex: 1, pointerEvents: "none" }} />
-                    <div className="flex gap-2 items-center">
-                      {staticReel.map((item, i) => <ItemBox key={i} item={item} highlighted={i === 5} showPrice={false} />)}
+                    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 100, background: "linear-gradient(to right, #080810, transparent)", zIndex: 1, pointerEvents: "none" }} />
+                    <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 100, background: "linear-gradient(to left, #080810, transparent)", zIndex: 1, pointerEvents: "none" }} />
+                    <div className="flex gap-0 items-center">
+                      {staticReel.map((item, i) => <ReelItemBox key={i} item={item} highlighted={i === 5} />)}
                     </div>
                   </div>
                   <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: "#a78bfa", zIndex: 99, pointerEvents: "none" }} />
@@ -1197,15 +1233,15 @@ export default function Cases() {
                               </motion.div>
                             ) : (
                               /* Vertical spinning column */
-                              <div style={{ position: "relative", height: ITEM_V_CONTAINER_H, overflow: "hidden", borderRadius: 8 }}>
-                                <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to bottom, var(--background), transparent)", zIndex: 2, pointerEvents: "none" }} />
-                                <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to top, var(--background), transparent)", zIndex: 2, pointerEvents: "none" }} />
+                              <div style={{ position: "relative", height: ITEM_V_CONTAINER_H, overflow: "hidden", borderRadius: 8, background: "#080810" }}>
+                                <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to bottom, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
+                                <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to top, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
                                 <div style={{ position: "absolute", top: ITEM_V_STEP, left: 2, right: 2, height: ITEM_V_HEIGHT, border: `2px solid ${lineColor}`, borderRadius: 6, zIndex: 1, pointerEvents: "none", boxShadow: `0 0 10px ${lineColor}55` }} />
                                 <div
                                   ref={(el) => { reelRefs.current[idx] = el; }}
                                   style={{ display: "flex", flexDirection: "column", gap: ITEM_V_GAP, paddingTop: ITEM_V_STEP }}
                                 >
-                                  {reelItems.map((item, i) => <VerticalItemBox key={i} item={item} />)}
+                                  {reelItems.map((item, i) => <VerticalReelItemBox key={i} item={item} />)}
                                 </div>
                               </div>
                             )}
@@ -1256,14 +1292,14 @@ export default function Cases() {
                             ) : (
                               <div style={{ position: "relative", height: 148 }}>
                                 <div style={{ position: "absolute", inset: 0, overflow: "hidden", display: "flex", alignItems: "center" }}>
-                                  <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 100, background: "linear-gradient(to right, var(--background), transparent)", zIndex: 1 }} />
-                                  <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 100, background: "linear-gradient(to left, var(--background), transparent)", zIndex: 1 }} />
+                                  <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 100, background: "linear-gradient(to right, #080810, transparent)", zIndex: 1 }} />
+                                  <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 100, background: "linear-gradient(to left, #080810, transparent)", zIndex: 1 }} />
                                   <div
                                     ref={(el) => { reelRefs.current[idx] = el; }}
-                                    className="flex gap-2"
-                                    style={{ transform: "translateX(0)", paddingLeft: "calc(50% - 50px)" }}
+                                    className="flex gap-0"
+                                    style={{ transform: "translateX(0)", paddingLeft: "calc(50% - 48px)" }}
                                   >
-                                    {reelItems.map((item, i) => <ItemBox key={i} item={item} showPrice={false} />)}
+                                    {reelItems.map((item, i) => <ReelItemBox key={i} item={item} />)}
                                   </div>
                                 </div>
                                 <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: lineColor, zIndex: 99, pointerEvents: "none" }} />
@@ -1291,6 +1327,57 @@ export default function Cases() {
                   )}
                 </>
               )}
+            </div>
+
+            {/* ── Controls bar — count + fast mode + open button ── */}
+            <div className="border-b border-border/20 px-4 py-3 bg-card/30">
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                {/* Count buttons 1-4 */}
+                {[1, 2, 3, 4].map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => !isSpinning && setOpenCount(n)}
+                    className={`w-10 h-10 rounded-lg font-bold text-base transition-all border flex-shrink-0 ${openCount === n ? "bg-primary border-primary text-white shadow-[0_0_12px_rgba(167,139,250,0.4)]" : "border-white/15 text-muted-foreground hover:border-primary/50 hover:text-white"}`}
+                  >
+                    {n}
+                  </button>
+                ))}
+
+                {/* Fast mode */}
+                <div className="flex items-center gap-1.5 px-3 border-l border-border/40">
+                  <Zap className={`w-4 h-4 flex-shrink-0 ${fastMode ? "text-yellow-400" : "text-muted-foreground"}`} />
+                  <button
+                    onClick={() => setFastMode(!fastMode)}
+                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors flex-shrink-0 ${fastMode ? "bg-primary" : "bg-muted"}`}
+                  >
+                    <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${fastMode ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+                  </button>
+                </div>
+
+                {/* Open / status button */}
+                {!user ? (
+                  <div className="px-4 py-2 rounded-xl bg-muted text-muted-foreground text-sm font-bold">Login to Open</div>
+                ) : (user.balance ?? 0) < selectedCase.price * openCount ? (
+                  <div className="px-4 py-2 rounded-xl bg-red-500/20 border border-red-500/40 text-red-400 text-sm font-bold">Insufficient balance</div>
+                ) : (
+                  <button
+                    onClick={handleOpen}
+                    disabled={isSpinning}
+                    className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm transition-all disabled:opacity-60 shadow-[0_0_16px_rgba(167,139,250,0.3)] flex items-center gap-1.5 flex-shrink-0"
+                  >
+                    Open{openCount > 1 ? ` ${openCount}×` : ""} {fmt(selectedCase.price * openCount)} <GemIcon size={11} />{fastMode ? " ⚡" : ""}
+                  </button>
+                )}
+
+                {/* Demo spin */}
+                <button
+                  onClick={handleDemoSpin}
+                  disabled={isSpinning}
+                  className="px-4 py-2.5 rounded-xl border border-yellow-500/40 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 font-semibold text-sm transition-all disabled:opacity-60 flex-shrink-0"
+                >
+                  Demo
+                </button>
+              </div>
             </div>
 
             {/* Won items — result mode */}
@@ -1491,81 +1578,6 @@ export default function Cases() {
               </div>
           </div>
 
-          {/* ── RIGHT: quantity selector + open button ── */}
-          <div className="w-56 flex-shrink-0 flex flex-col items-center gap-5 px-6 pt-8 pb-6">
-            {/* Fast mode toggle */}
-            <div className="flex items-center gap-2 w-full justify-center">
-              <Zap className={`w-4 h-4 ${fastMode ? "text-yellow-400" : "text-muted-foreground"}`} />
-              <span className="text-sm text-muted-foreground">Fast</span>
-              <button
-                onClick={() => setFastMode(!fastMode)}
-                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${fastMode ? "bg-primary" : "bg-muted"}`}
-              >
-                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${fastMode ? "translate-x-[18px]" : "translate-x-0.5"}`} />
-              </button>
-            </div>
-
-            {/* Quantity grid */}
-            <div className="grid grid-cols-2 gap-2 w-full">
-              {[1, 2, 3, 4].map((n) => (
-                <button
-                  key={n}
-                  onClick={() => setOpenCount(n)}
-                  className={`h-12 rounded-xl font-bold text-lg transition-all border ${openCount === n ? "bg-primary border-primary text-white shadow-[0_0_16px_rgba(167,139,250,0.4)]" : "border-white/15 text-muted-foreground hover:border-primary/50 hover:text-white"}`}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-
-            {/* Price per open */}
-            <div className="text-xs text-muted-foreground flex items-center gap-1">
-              {openCount > 1 && <><span>{openCount}×</span></>}
-              {fmt(selectedCase.price * openCount)} <GemIcon size={10} />
-            </div>
-
-            {/* Open / status button */}
-            {!user ? (
-              <div className="w-full flex flex-col gap-2">
-                <div className="w-full text-center px-4 py-3 rounded-xl bg-muted text-muted-foreground text-sm font-bold">Login to Open</div>
-                <button
-                  onClick={handleDemoSpin}
-                  disabled={isSpinning}
-                  className="w-full py-2.5 rounded-xl border border-yellow-500/40 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 font-semibold text-sm transition-all disabled:opacity-60"
-                >
-                  Demo Spin
-                </button>
-              </div>
-            ) : (user.balance ?? 0) < selectedCase.price * openCount ? (
-              <div className="w-full flex flex-col gap-2">
-                <div className="w-full text-center px-4 py-3 rounded-xl bg-red-500/20 border border-red-500/40 text-red-400 text-sm font-bold">Insufficient balance</div>
-                <button
-                  onClick={handleDemoSpin}
-                  disabled={isSpinning}
-                  className="w-full py-2.5 rounded-xl border border-yellow-500/40 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 font-semibold text-sm transition-all disabled:opacity-60"
-                >
-                  Demo Spin
-                </button>
-              </div>
-            ) : (
-              <div className="w-full flex flex-col gap-2">
-                <button
-                  onClick={handleOpen}
-                  disabled={isSpinning}
-                  className="w-full py-3 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-base transition-all disabled:opacity-60 shadow-[0_0_20px_rgba(167,139,250,0.3)]"
-                >
-                  Open{fastMode ? " ⚡" : ""}
-                </button>
-                <button
-                  onClick={handleDemoSpin}
-                  disabled={isSpinning}
-                  className="w-full py-2.5 rounded-xl border border-yellow-500/40 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 font-semibold text-sm transition-all disabled:opacity-60"
-                >
-                  Demo Spin
-                </button>
-              </div>
-            )}
-          </div>
         </div>
       </Layout>
     );
