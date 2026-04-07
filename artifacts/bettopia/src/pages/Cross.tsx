@@ -10,20 +10,79 @@ import { useToast } from "../hooks/use-toast";
 import { motion } from "framer-motion";
 import navalMineSrc from "@assets/naval_mine_1775529823663.webp";
 
-// Frontend mock for Cross game since there's no backend API
+// ── Difficulty config ────────────────────────────────────────────────────────
+type Difficulty = "easy" | "medium" | "hard" | "extreme";
+
+interface DiffConfig {
+  label: string;
+  tilesPerRow: number;
+  bombsPerRow: number;
+  mults: number[]; // index 0 = bottom row
+}
+
+const DIFF: Record<Difficulty, DiffConfig> = {
+  easy: {
+    label: "Easy",
+    tilesPerRow: 4,
+    bombsPerRow: 1,
+    mults: [1.29, 1.72, 2.30, 3.07, 4.09, 5.45, 7.27, 9.69, 12.92, 17.22, 22.97, 30.62],
+  },
+  medium: {
+    label: "Medium",
+    tilesPerRow: 3,
+    bombsPerRow: 1,
+    mults: [1.46, 2.18, 3.27, 4.91, 7.37, 11.05, 16.57, 24.86, 37.29, 55.94, 83.90, 125.85],
+  },
+  hard: {
+    label: "Hard",
+    tilesPerRow: 2,
+    bombsPerRow: 1,
+    mults: [1.94, 3.88, 7.76, 15.52, 31.04, 62.08, 124.16, 248.32, 496.64, 993.28],
+  },
+  extreme: {
+    label: "Extreme",
+    tilesPerRow: 3,
+    bombsPerRow: 2,
+    mults: [2.91, 8.73, 26.19, 78.57, 235.71, 707.13, 2121.39, 6364.17],
+  },
+};
+
+const DIFF_KEYS: Difficulty[] = ["easy", "medium", "hard", "extreme"];
+const DIFF_COLORS: Record<Difficulty, string> = {
+  easy:    "bg-green-500/20 text-green-400 border-green-500/40 data-[active=true]:bg-green-500 data-[active=true]:text-white data-[active=true]:border-green-500",
+  medium:  "bg-yellow-500/20 text-yellow-400 border-yellow-500/40 data-[active=true]:bg-yellow-500 data-[active=true]:text-white data-[active=true]:border-yellow-500",
+  hard:    "bg-orange-500/20 text-orange-400 border-orange-500/40 data-[active=true]:bg-orange-500 data-[active=true]:text-white data-[active=true]:border-orange-500",
+  extreme: "bg-red-500/20 text-red-400 border-red-500/40 data-[active=true]:bg-red-500 data-[active=true]:text-white data-[active=true]:border-red-500",
+};
+
+function shuffledMines(count: number, bombs: number): number[] {
+  const tiles = Array.from({ length: count }, (_, i) => i);
+  for (let i = tiles.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+  }
+  return tiles.slice(0, bombs);
+}
+
 export default function Cross() {
   const { user, deltaBalance } = useAuth();
   const { displayToDl, dlToDisplay, label } = useCurrency();
   const [betAmount, setBetAmount] = useState<number>(10);
+  const [difficulty, setDifficulty] = useState<Difficulty>("easy");
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentRow, setCurrentRow] = useState(0);
-  const [multiplier, setMultiplier] = useState(1.0);
-  const [mineTile, setMineTile] = useState<{ row: number; tile: number } | null>(null);
-  const [revealedTraps, setRevealedTraps] = useState<{ row: number; tile: number }[]>([]);
+  // mines[rowIndex] = array of tile indices that are mines
+  const [mines, setMines] = useState<number[][]>([]);
+  // which tile the player clicked per row (to show safe highlight)
+  const [picks, setPicks] = useState<number[]>([]);
+  const [lost, setLost] = useState(false);
+  const [lostRow, setLostRow] = useState<number | null>(null);
   const { toast } = useToast();
 
-  const ROWS = 10;
-  const TILES_PER_ROW = 3;
+  const cfg = DIFF[difficulty];
+  const ROWS = cfg.mults.length;
+
+  const currentMult = currentRow > 0 ? cfg.mults[currentRow - 1] : 1;
 
   const handleStart = () => {
     if (!user) {
@@ -31,35 +90,39 @@ export default function Cross() {
       return;
     }
     deltaBalance(-displayToDl(betAmount));
+
+    // Pre-generate all mines for every row
+    const allMines = Array.from({ length: ROWS }, () =>
+      shuffledMines(cfg.tilesPerRow, cfg.bombsPerRow)
+    );
+    setMines(allMines);
+    setPicks([]);
     setIsPlaying(true);
     setCurrentRow(0);
-    setMultiplier(1.0);
-    setMineTile(null);
-    setRevealedTraps([]);
+    setLost(false);
+    setLostRow(null);
   };
 
   const handleStep = (tileIndex: number) => {
-    const isMine = Math.random() < 0.33;
-    
-    if (isMine) {
-      setMineTile({ row: currentRow, tile: tileIndex });
-      toast({ title: "Oh no! You got exploded!", variant: "destructive" });
-      setIsPlaying(false);
-    } else {
-      // Reveal a trap in the current row (one of the other tiles)
-      const otherTiles = Array.from({ length: TILES_PER_ROW }, (_, i) => i).filter(i => i !== tileIndex);
-      const trapTile = otherTiles[Math.floor(Math.random() * otherTiles.length)];
-      setRevealedTraps(prev => [...prev, { row: currentRow, tile: trapTile }]);
+    const rowMines = mines[currentRow] ?? [];
+    const isMine = rowMines.includes(tileIndex);
+    const newPicks = [...picks, tileIndex];
+    setPicks(newPicks);
 
-      const newMult = multiplier * 1.3;
-      setMultiplier(newMult);
-      setCurrentRow(prev => prev + 1);
-      
-      if (currentRow === ROWS - 1) {
-        deltaBalance(displayToDl(betAmount) * newMult);
+    if (isMine) {
+      setLost(true);
+      setLostRow(currentRow);
+      setIsPlaying(false);
+      toast({ title: "Blown up! Better luck next time.", variant: "destructive" });
+    } else {
+      const nextRow = currentRow + 1;
+      setCurrentRow(nextRow);
+      if (nextRow === ROWS) {
+        const payout = betAmount * cfg.mults[ROWS - 1];
+        deltaBalance(displayToDl(payout));
         toast({
-          title: <span className="text-2xl font-black text-green-400">You made it across!</span>,
-          description: <span className="text-xl font-bold flex items-center gap-1">Won {(betAmount * newMult).toFixed(0)} <GemIcon size={18} /></span>
+          title: <span className="text-2xl font-black text-green-400">You made it!</span>,
+          description: <span className="text-xl font-bold flex items-center gap-1">Won {payout.toFixed(0)} <GemIcon size={18} /></span>,
         });
         setIsPlaying(false);
       }
@@ -67,10 +130,11 @@ export default function Cross() {
   };
 
   const handleCashout = () => {
-    deltaBalance(displayToDl(betAmount) * multiplier);
+    const payout = betAmount * currentMult;
+    deltaBalance(displayToDl(payout));
     toast({
       title: <span className="text-2xl font-black text-green-400">Cashed out!</span>,
-      description: <span className="text-xl font-bold flex items-center gap-1">Won {(betAmount * multiplier).toFixed(0)} <GemIcon size={18} /></span>
+      description: <span className="text-xl font-bold flex items-center gap-1">Won {payout.toFixed(0)} <GemIcon size={18} /></span>,
     });
     setIsPlaying(false);
   };
@@ -78,101 +142,150 @@ export default function Cross() {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto space-y-6">
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          Tower
-        </h1>
-        <p className="text-muted-foreground">Get across without hitting a trap. Cash out anytime.</p>
+        <h1 className="text-3xl font-bold">Tower</h1>
 
         <Card className="bg-card/80 border-border overflow-hidden">
           <CardContent className="p-0 flex flex-col md:flex-row">
-            
-            <div className="flex-1 p-8 flex flex-col items-center justify-end min-h-[500px] bg-[#0d0d1a] gap-2">
+
+            {/* Game grid */}
+            <div className="flex-1 p-6 flex flex-col items-center justify-end min-h-[500px] bg-[#0d0d1a] gap-1.5 overflow-y-auto">
               {[...Array(ROWS)].map((_, rowIndex) => {
-                // Reverse index so row 0 is at the bottom visually
                 const r = ROWS - 1 - rowIndex;
-                const isActive = isPlaying && currentRow === r;
-                const isPassed = currentRow > r;
+                const isActive   = isPlaying && currentRow === r;
+                const isPassed   = currentRow > r && !lost;
+                const isLostRow  = lostRow === r;
+                const rowMines   = mines[r] ?? [];
+                const pickedTile = picks[r];
+                const gameOver   = !isPlaying && (lost || currentRow === ROWS);
 
                 return (
-                  <div key={r} className="flex gap-4 w-full max-w-[300px] opacity-100">
-                    {[...Array(TILES_PER_ROW)].map((_, t) => {
-                      const isMineSpot = mineTile?.row === r && mineTile?.tile === t;
-                      const isRevealedTrap = !isMineSpot && revealedTraps.some(rt => rt.row === r && rt.tile === t);
-                      return (
-                        <motion.button
-                          whileHover={isActive ? { scale: 1.05 } : {}}
-                          whileTap={isActive ? { scale: 0.95 } : {}}
-                          key={t}
-                          disabled={!isActive}
-                          onClick={() => handleStep(t)}
-                          className={`h-12 flex-1 rounded-md border transition-all flex items-center justify-center ${
-                            isMineSpot
-                              ? 'bg-red-500/20 border-red-500/60'
-                              : isRevealedTrap
-                                ? 'bg-orange-500/10 border-orange-500/40'
-                                : isPassed
-                                  ? 'bg-green-500/20 border-green-500/50'
-                                  : isActive
-                                    ? 'bg-primary/20 border-primary cursor-pointer hover:bg-primary/40 animate-pulse'
-                                    : 'bg-card border-border opacity-50'
-                          }`}
-                        >
-                          {(isMineSpot || isRevealedTrap) && (
-                            <img
-                              src={navalMineSrc}
-                              alt="mine"
-                              className="w-8 h-8 object-contain"
-                              style={{ imageRendering: "pixelated", opacity: isRevealedTrap ? 0.55 : 1 }}
-                            />
-                          )}
-                        </motion.button>
-                      );
-                    })}
+                  <div key={r} className="flex items-center gap-2 w-full" style={{ maxWidth: cfg.tilesPerRow * 80 + 90 }}>
+                    {/* Multiplier label */}
+                    <div className={`text-xs font-bold font-mono w-16 text-right flex-shrink-0 transition-colors ${
+                      isActive ? "text-primary" : isPassed ? "text-green-400" : isLostRow ? "text-destructive" : "text-muted-foreground/50"
+                    }`}>
+                      {cfg.mults[r].toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}×
+                    </div>
+
+                    {/* Tiles */}
+                    <div className="flex gap-2 flex-1">
+                      {[...Array(cfg.tilesPerRow)].map((_, t) => {
+                        const isMineHere   = rowMines.includes(t);
+                        const isPickedSafe = pickedTile === t && !isMineHere;
+                        const isPickedBomb = pickedTile === t && isMineHere;
+                        const showMine     = (gameOver || isLostRow) && isMineHere && pickedTile !== undefined;
+                        const revealMine   = showMine && !isPickedBomb;
+
+                        return (
+                          <motion.button
+                            whileHover={isActive ? { scale: 1.06 } : {}}
+                            whileTap={isActive ? { scale: 0.94 } : {}}
+                            key={t}
+                            disabled={!isActive}
+                            onClick={() => handleStep(t)}
+                            className={`h-11 flex-1 rounded-md border-2 transition-all flex items-center justify-center ${
+                              isPickedBomb
+                                ? "bg-red-500/30 border-red-500"
+                                : isPickedSafe
+                                  ? "bg-green-500/25 border-green-500/70"
+                                  : revealMine
+                                    ? "bg-orange-500/10 border-orange-500/30"
+                                    : isPassed && pickedTile === undefined
+                                      ? "bg-green-500/10 border-green-500/20"
+                                      : isActive
+                                        ? "bg-primary/15 border-primary/60 cursor-pointer hover:bg-primary/30 hover:border-primary"
+                                        : "bg-card/50 border-border/40 opacity-40"
+                            }`}
+                          >
+                            {(isPickedBomb || revealMine) && (
+                              <img
+                                src={navalMineSrc}
+                                alt="mine"
+                                className="w-7 h-7 object-contain"
+                                style={{ imageRendering: "pixelated", opacity: revealMine ? 0.45 : 1 }}
+                              />
+                            )}
+                          </motion.button>
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })}
             </div>
 
-            <div className="w-full md:w-80 bg-sidebar p-6 border-t md:border-t-0 md:border-l border-border flex flex-col gap-6">
-              <div className="space-y-3">
-                <label className="text-lg font-bold text-foreground flex items-center gap-1.5">Bet Amount (<GemIcon size={16} /> {label})</label>
-                <div className="flex gap-2">
-                  <Input 
-                    type="number" 
-                    value={betAmount} 
-                    onChange={(e) => setBetAmount(Number(e.target.value))}
-                    disabled={isPlaying}
-                    className="bg-input border-border font-mono text-xl h-12"
-                  />
+            {/* Controls sidebar */}
+            <div className="w-full md:w-72 bg-sidebar p-5 border-t md:border-t-0 md:border-l border-border flex flex-col gap-5">
+
+              {/* Difficulty */}
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-muted-foreground">Difficulty</label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {DIFF_KEYS.map(d => (
+                    <button
+                      key={d}
+                      disabled={isPlaying}
+                      data-active={difficulty === d}
+                      onClick={() => setDifficulty(d)}
+                      className={`py-1.5 px-2 rounded-md border text-xs font-bold transition-all ${DIFF_COLORS[d]} disabled:opacity-50`}
+                    >
+                      {DIFF[d].label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {isPlaying && (
-                <div className="p-4 bg-primary/10 border border-primary/20 rounded-md text-center">
-                  <div className="text-sm text-primary mb-1 font-semibold">Current Multiplier</div>
-                  <div className="text-2xl font-bold font-mono text-white">{multiplier.toFixed(2)}x</div>
+              {/* Bet amount */}
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-muted-foreground flex items-center gap-1">
+                  Bet (<GemIcon size={12} /> {label})
+                </label>
+                <Input
+                  type="number"
+                  value={betAmount}
+                  onChange={e => setBetAmount(Number(e.target.value))}
+                  disabled={isPlaying}
+                  className="bg-input border-border font-mono text-lg h-11"
+                />
+                <div className="flex gap-2">
+                  <Button variant="outline" className="flex-1 h-9 font-bold" disabled={isPlaying} onClick={() => setBetAmount(b => Math.max(1, b / 2))}>½</Button>
+                  <Button variant="outline" className="flex-1 h-9 font-bold" disabled={isPlaying} onClick={() => setBetAmount(b => b * 2)}>2×</Button>
+                </div>
+              </div>
+
+              {/* Current multiplier */}
+              {isPlaying && currentRow > 0 && (
+                <div className="p-3 bg-primary/10 border border-primary/20 rounded-md text-center">
+                  <div className="text-xs text-primary font-semibold mb-0.5">Current payout</div>
+                  <div className="text-2xl font-black font-mono text-white">{currentMult.toFixed(2)}×</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">= {(betAmount * currentMult).toFixed(0)} {label}</div>
                 </div>
               )}
 
-              {isPlaying ? (
-                <Button 
-                  size="lg" 
-                  className="w-full h-14 text-lg font-bold mt-auto bg-green-500 hover:bg-green-600 text-white"
-                  onClick={handleCashout}
-                  disabled={currentRow === 0}
-                >
-                  Cashout
-                </Button>
-              ) : (
-                <Button 
-                  size="lg" 
-                  className="w-full h-14 text-lg font-bold mt-auto bg-primary hover:bg-primary/90"
-                  onClick={handleStart}
-                >
-                  Bet
-                </Button>
-              )}
+              {/* Action button */}
+              <div className="mt-auto">
+                {!isPlaying ? (
+                  <Button
+                    size="lg"
+                    className="w-full h-14 text-lg font-bold bg-primary hover:bg-primary/90"
+                    onClick={handleStart}
+                    disabled={!user}
+                  >
+                    Bet
+                  </Button>
+                ) : (
+                  <Button
+                    size="lg"
+                    className="w-full h-14 text-lg font-bold bg-green-500 hover:bg-green-600 text-white"
+                    onClick={handleCashout}
+                    disabled={currentRow === 0}
+                  >
+                    Cash Out
+                  </Button>
+                )}
+              </div>
             </div>
+
           </CardContent>
         </Card>
       </div>
