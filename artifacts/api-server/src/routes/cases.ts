@@ -99,11 +99,11 @@ router.post("/cases/:id/open", requireAuth, async (req: any, res) => {
     }
     const items = c.items as CaseItem[];
     const wonItem = rollItem(items, caseId);
-    const newBalance = req.user.balance - c.price + wonItem.value;
-    await db.update(usersTable).set({
-      balance: newBalance,
-      totalWagered: req.user.totalWagered + c.price,
-    }).where(eq(usersTable.id, req.user.id));
+    const [updated] = await db.update(usersTable).set({
+      balance: sql`${usersTable.balance} - ${c.price} + ${wonItem.value}`,
+      totalWagered: sql`${usersTable.totalWagered} + ${c.price}`,
+    }).where(eq(usersTable.id, req.user.id)).returning({ balance: usersTable.balance });
+    const newBalance = updated.balance;
     await db.insert(caseOpeningsTable).values({
       userId: req.user.id,
       caseId,
