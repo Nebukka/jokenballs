@@ -187,10 +187,13 @@ const PURPLE_ORB_PLACEHOLDER_ITEM: CaseItem = {
   color: "#a855f7",
 };
 
-const SMOKE_PARTICLES = [
-  { size: 9,  left: 35, delay: "0s"    },
-  { size: 12, left: 41, delay: "0.75s" },
-  { size: 8,  left: 49, delay: "1.5s"  },
+const STAR_PARTICLES = [
+  { top: "-18%", left: "5%",   delay: "0s",    duration: "2.6s", size: 10 },
+  { top: "-20%", left: "72%",  delay: "0.7s",  duration: "3.0s", size: 8  },
+  { top: "18%",  left: "-16%", delay: "0.3s",  duration: "2.8s", size: 9  },
+  { top: "18%",  left: "105%", delay: "1.1s",  duration: "2.5s", size: 11 },
+  { top: "68%",  left: "-14%", delay: "1.5s",  duration: "3.1s", size: 8  },
+  { top: "65%",  left: "100%", delay: "0.5s",  duration: "2.7s", size: 10 },
 ] as const;
 
 function ItemBox({ item, highlighted = false, showPrice = true }: { item: CaseItem; highlighted?: boolean; showPrice?: boolean }) {
@@ -1374,32 +1377,31 @@ export default function Cases() {
                           className="relative flex flex-col items-center bg-card/60 rounded-xl pt-3 pb-0 px-1.5 overflow-visible hover:bg-card/90 transition-colors"
                           style={{ borderBottom: `3px solid ${hex}`, boxShadow: bottomGlow }}
                         >
-                          {/* Rarity smoke from bottom border — mythic/legendary only */}
-                          {(rarity === "mythic" || rarity === "legendary") && SMOKE_PARTICLES.map((p, si) => (
-                            <div
+                          {/* Rarity stars — mythic/legendary only */}
+                          {(rarity === "mythic" || rarity === "legendary") && STAR_PARTICLES.map((p, si) => (
+                            <span
                               key={si}
                               style={{
                                 position: "absolute",
-                                bottom: -4,
-                                left: `${28 + si * 21}%`,
-                                marginLeft: -(p.size / 2),
-                                width: p.size,
-                                height: p.size,
-                                borderRadius: "50%",
-                                backgroundColor: hex,
-                                filter: "blur(3.5px)",
-                                animation: `item-smoke-rise 2.4s ease-out ${p.delay} infinite`,
+                                top: p.top,
+                                left: p.left,
+                                fontSize: p.size,
+                                color: hex,
+                                textShadow: `0 0 6px ${hex}, 0 0 14px ${hex}99`,
+                                animation: `star-twinkle ${p.duration} ease-in-out ${p.delay} infinite`,
                                 pointerEvents: "none",
                                 zIndex: 10,
+                                userSelect: "none",
+                                lineHeight: 1,
                               }}
-                            />
+                            >✦</span>
                           ))}
                           <div className="w-14 h-14 flex items-center justify-center mb-2" style={{ filter: `drop-shadow(0 0 10px ${hex}30)` }}>
                             <ItemThumbnail item={item} size="lg" />
                           </div>
-                          <div className="text-[11px] font-bold text-center leading-tight mb-0.5 w-full truncate px-0.5">{item.name}</div>
-                          <div className="text-[10px] text-muted-foreground flex items-center gap-0.5 mb-0.5">{fmt(item.value)} <GemIcon size={8} /></div>
-                          <div className="text-[10px] font-bold mb-2" style={{ color: hex }}>{item.chance}%</div>
+                          <div className="text-[22px] font-bold text-center leading-tight mb-1 w-full truncate px-0.5">{item.name}</div>
+                          <div className="text-sm font-extrabold text-muted-foreground flex items-center gap-1 mb-0.5">{fmt(item.value)} <GemIcon size={11} /></div>
+                          <div className="text-sm font-extrabold mb-2" style={{ color: hex }}>{item.chance}%</div>
                         </div>
                       );
                     })}

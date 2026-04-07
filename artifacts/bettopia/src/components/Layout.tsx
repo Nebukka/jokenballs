@@ -33,7 +33,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {!sidebarOpen && (
         <button
           onClick={() => setSidebarOpen(true)}
-          className="fixed left-0 top-1/2 -translate-y-1/2 z-50 bg-card border border-border border-l-0 rounded-r-lg px-1.5 py-3 flex flex-col items-center gap-1 hover:bg-primary/20 hover:border-primary/50 transition-all group"
+          className="fixed left-0 top-1/2 -translate-y-1/2 z-[200] bg-card border border-border border-l-0 rounded-r-lg px-2 py-4 flex flex-col items-center gap-1 hover:bg-primary/20 hover:border-primary/50 transition-all group shadow-lg"
           title="Open chat"
         >
           <MessageSquare className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
