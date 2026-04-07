@@ -10,6 +10,39 @@ import { useToast } from "../hooks/use-toast";
 import { motion } from "framer-motion";
 import navalMineSrc from "@assets/naval_mine_1775529823663.webp";
 
+// ── Audio (same as Mines) ──────────────────────────────────────────────────
+function getAudioCtx(): AudioContext | null {
+  try { return new (window.AudioContext || (window as any).webkitAudioContext)(); } catch { return null; }
+}
+
+function playDiamondSound() {
+  const ctx = getAudioCtx(); if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc1 = ctx.createOscillator(); const osc2 = ctx.createOscillator(); const gain = ctx.createGain();
+  osc1.type = "sine"; osc1.frequency.setValueAtTime(880, now); osc1.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
+  osc2.type = "sine"; osc2.frequency.setValueAtTime(1320, now); osc2.frequency.exponentialRampToValueAtTime(1760, now + 0.08);
+  gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+  osc1.connect(gain); osc2.connect(gain); gain.connect(ctx.destination);
+  osc1.start(now); osc2.start(now); osc1.stop(now + 0.25); osc2.stop(now + 0.25);
+}
+
+function playExplosionSound() {
+  const ctx = getAudioCtx(); if (!ctx) return;
+  const now = ctx.currentTime;
+  const bufferSize = ctx.sampleRate * 0.6;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
+  const noise = ctx.createBufferSource(); noise.buffer = buffer;
+  const noiseGain = ctx.createGain(); noiseGain.gain.setValueAtTime(0.55, now); noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+  const boom = ctx.createOscillator(); boom.type = "sine"; boom.frequency.setValueAtTime(120, now); boom.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+  const boomGain = ctx.createGain(); boomGain.gain.setValueAtTime(0.45, now); boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+  const filter = ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.setValueAtTime(800, now); filter.frequency.exponentialRampToValueAtTime(80, now + 0.4);
+  noise.connect(filter); filter.connect(noiseGain); noiseGain.connect(ctx.destination);
+  boom.connect(boomGain); boomGain.connect(ctx.destination);
+  noise.start(now); noise.stop(now + 0.65); boom.start(now); boom.stop(now + 0.5);
+}
+
 // ── Difficulty config ────────────────────────────────────────────────────────
 type Difficulty = "easy" | "medium" | "hard" | "extreme";
 
@@ -110,11 +143,13 @@ export default function Cross() {
     setPicks(newPicks);
 
     if (isMine) {
+      playExplosionSound();
       setLost(true);
       setLostRow(currentRow);
       setIsPlaying(false);
       toast({ title: "Blown up! Better luck next time.", variant: "destructive" });
     } else {
+      playDiamondSound();
       const nextRow = currentRow + 1;
       setCurrentRow(nextRow);
       if (nextRow === ROWS) {
