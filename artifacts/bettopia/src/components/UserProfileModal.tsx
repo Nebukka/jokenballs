@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { useAuth } from "../contexts/AuthContext";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import dlIconSrc from "@assets/dl_1775529914183.webp";
+import dlIconSrc from "@assets/dl_1775559163522.webp";
 import wlIconSrc from "@assets/world_lock_1775531433328.webp";
 import bglIconSrc from "@assets/blue_gem_lock_1775531441876.webp";
 

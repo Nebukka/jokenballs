@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import dlIconSrc from "@assets/dl_1775529914183.webp";
+import dlIconSrc from "@assets/dl_1775559163522.webp";
 
 interface TipNotificationProps {
   message: string;
