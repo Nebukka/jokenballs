@@ -147,7 +147,7 @@ export default function Cross() {
       setLost(true);
       setLostRow(currentRow);
       setIsPlaying(false);
-      toast({ title: "Blown up! Better luck next time.", variant: "destructive" });
+      { const { dismiss } = toast({ title: "Blown up! Better luck next time.", variant: "destructive" }); setTimeout(dismiss, 3000); }
     } else {
       playDiamondSound();
       const nextRow = currentRow + 1;
@@ -155,10 +155,7 @@ export default function Cross() {
       if (nextRow === ROWS) {
         const payout = betAmount * cfg.mults[ROWS - 1];
         deltaBalance(displayToDl(payout));
-        toast({
-          title: <span className="text-2xl font-black text-green-400">You made it!</span>,
-          description: <span className="text-xl font-bold flex items-center gap-1">Won {payout.toFixed(0)} <GemIcon size={18} /></span>,
-        });
+        { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">You made it!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {payout.toFixed(0)} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
         setIsPlaying(false);
       }
     }
@@ -167,10 +164,7 @@ export default function Cross() {
   const handleCashout = () => {
     const payout = betAmount * currentMult;
     deltaBalance(displayToDl(payout));
-    toast({
-      title: <span className="text-2xl font-black text-green-400">Cashed out!</span>,
-      description: <span className="text-xl font-bold flex items-center gap-1">Won {payout.toFixed(0)} <GemIcon size={18} /></span>,
-    });
+    { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">Cashed out!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {payout.toFixed(0)} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
     setIsPlaying(false);
   };
 

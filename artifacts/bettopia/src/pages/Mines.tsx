@@ -211,10 +211,7 @@ export default function Mines() {
           setIsGameOver(true);
           setGameId(null);
           if (res.minePositions) setAllMines(res.minePositions);
-          toast({
-            title: res.isMine ? "BOOM! You hit a mine!" : "Game Over",
-            variant: "destructive"
-          });
+          { const { dismiss } = toast({ title: res.isMine ? "BOOM! You hit a mine!" : "Game Over", variant: "destructive" }); setTimeout(dismiss, 3000); }
         } else {
           setCurrentMultiplier(res.currentMultiplier);
         }
@@ -237,14 +234,7 @@ export default function Mines() {
         setIsGameOver(true);
         setGameId(null);
         if (res.minePositions) setAllMines(res.minePositions);
-        toast({
-          title: <span className="text-2xl font-black text-green-400">Cashed out!</span>,
-          description: (
-            <span className="text-xl font-bold flex items-center gap-1">
-              Won {Math.floor(betAmount + dlToDisplay(res.profit)).toLocaleString()} <GemIcon size={18} />
-            </span>
-          ),
-        });
+        { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">Cashed out!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {Math.floor(betAmount + dlToDisplay(res.profit)).toLocaleString()} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
       },
       onError: (err: any) => {
         toast({ title: "Error cashing out", description: err.error || "Unknown error", variant: "destructive" });
