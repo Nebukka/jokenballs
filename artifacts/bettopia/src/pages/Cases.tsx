@@ -1323,6 +1323,18 @@ export default function Cases() {
                                     >
                                       {reelItems.map((item, i) => <VerticalReelItemBox key={i} item={item} height={vc.itemH} />)}
                                     </div>
+                                    {/* Item info overlay — result mode */}
+                                    {modalMode === "result" && wonItems[idx] && (() => {
+                                      const wi = wonItems[idx];
+                                      const wr = rarityFromChance(wi.chance);
+                                      const hex = RARITY_HEX[wr] ?? "#888";
+                                      return (
+                                        <div style={{ position: "absolute", top: vc.paddingTop, height: vc.itemH, left: 0, right: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", background: "linear-gradient(to top, rgba(0,0,0,0.82) 35%, transparent 80%)", zIndex: 200, paddingBottom: 7, gap: 2, pointerEvents: "none" }}>
+                                          <div style={{ fontSize: 10, fontWeight: 800, color: hex, letterSpacing: "0.06em", textTransform: "uppercase" }}>{getRarityLabel(wr)}</div>
+                                          <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3 }}>{fmt(wi.value)} <GemIcon size={11} /></div>
+                                        </div>
+                                      );
+                                    })()}
                                   </div>
                                 )}
                                 {modalMode === "bonus_spin" && isPurpleBonus && (
@@ -1392,6 +1404,18 @@ export default function Cases() {
                                 >
                                   {reelItems.map((item, i) => <ReelItemBox key={i} item={item} rowHeight={168} />)}
                                 </div>
+                                {/* Item info overlay — result mode */}
+                                {modalMode === "result" && wonItems[idx] && (() => {
+                                  const wi = wonItems[idx];
+                                  const wr = rarityFromChance(wi.chance);
+                                  const hex = RARITY_HEX[wr] ?? "#888";
+                                  return (
+                                    <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", width: 112, top: 0, bottom: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", background: "linear-gradient(to top, rgba(0,0,0,0.82) 35%, transparent 80%)", zIndex: 200, paddingBottom: 8, gap: 2, pointerEvents: "none" }}>
+                                      <div style={{ fontSize: 10, fontWeight: 800, color: hex, letterSpacing: "0.06em", textTransform: "uppercase" }}>{getRarityLabel(wr)}</div>
+                                      <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3 }}>{fmt(wi.value)} <GemIcon size={11} /></div>
+                                    </div>
+                                  );
+                                })()}
                               </>
                             )}
                             {modalMode === "bonus_spin" && isPurpleBonus && (
@@ -1478,38 +1502,13 @@ export default function Cases() {
                     <div className="text-xl font-bold text-muted-foreground">No items won</div>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center gap-1">
-                    <div className="text-xl font-bold">You Won!</div>
-                    <div className="text-sm text-muted-foreground flex items-center gap-1.5">
-                      Total: <span className="font-bold text-foreground">{fmt(wonItems.reduce((s, i) => s + i.value, 0))}</span> <GemIcon size={12} />
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="text-4xl font-black">You Won!</div>
+                    <div className="flex items-center gap-2 text-5xl font-black text-primary">
+                      {fmt(wonItems.reduce((s, i) => s + i.value, 0))} <GemIcon size={32} />
                     </div>
                   </div>
                 )}
-                <div className="flex flex-wrap justify-center gap-4 w-full">
-                  {wonItems.map((item, idx) => {
-                    const wr = rarityFromChance(item.chance);
-                    const hex = RARITY_HEX[wr] ?? "#555";
-                    return (
-                      <motion.div
-                        key={idx}
-                        initial={{ scale: 0.7, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ type: "spring", stiffness: 200, delay: idx * 0.08 }}
-                        className="rounded-xl bg-card/80 flex flex-col items-center gap-2 p-5 min-w-[130px]"
-                        style={{ border: `2px solid ${hex}`, boxShadow: `0 0 24px ${hex}33` }}
-                      >
-                        <div style={{ filter: `drop-shadow(0 0 8px ${hex}66)` }}>
-                          <ItemThumbnail item={item} size="lg" />
-                        </div>
-                        <div className="text-center">
-                          <div className="font-bold text-sm leading-tight">{item.name}</div>
-                          <div className="text-muted-foreground flex items-center justify-center gap-0.5 mt-0.5 text-xs">{fmt(item.value)} <GemIcon size={10} /></div>
-                          <div className="text-[10px] font-bold mt-0.5" style={{ color: hex }}>{getRarityLabel(wr)}</div>
-                        </div>
-                      </motion.div>
-                    );
-                  })}
-                </div>
                 <div className="flex gap-3">
                   <Button variant="outline" className="px-7" onClick={handleOpenAgain}>Open Again</Button>
                   <Button className="px-7 bg-primary hover:bg-primary/90" onClick={closeModal}>Close</Button>
