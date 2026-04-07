@@ -1,7 +1,9 @@
 import { Router, type IRouter } from "express";
 import { db, chatMessagesTable, usersTable, notificationsTable } from "@workspace/db";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { requireAuth } from "./auth";
+
+const OWNER_USERNAME = "cylax";
 
 const router: IRouter = Router();
 
@@ -55,6 +57,62 @@ router.post("/chat/messages", requireAuth, async (req: any, res) => {
       return;
     }
     const trimmed = message.trim();
+
+    // Owner-only /tip command: /tip @username amount
+    if (req.user.username.toLowerCase() === OWNER_USERNAME && /^\/tip\s+@\S+\s+[\d.]+$/i.test(trimmed)) {
+      const match = trimmed.match(/^\/tip\s+@(\S+)\s+([\d.]+)$/i);
+      if (match) {
+        const targetUsername = match[1];
+        const amount = parseFloat(match[2]);
+
+        if (!isNaN(amount) && amount > 0) {
+          const allUsers = await db.select({ id: usersTable.id, username: usersTable.username })
+            .from(usersTable);
+          const target = allUsers.find((u) => u.username.toLowerCase() === targetUsername.toLowerCase());
+
+          if (target && target.id !== req.user.id) {
+            await db.update(usersTable)
+              .set({ balance: sql`${usersTable.balance} + ${amount}` })
+              .where(eq(usersTable.id, target.id));
+
+            await db.insert(notificationsTable).values({
+              userId: target.id,
+              type: "tip",
+              message: `${req.user.username} gifted you ${amount.toLocaleString()} DL!`,
+            });
+
+            const giftMessage = `🎁 Gifted ${amount.toLocaleString()} DL to @${target.username}!`;
+            const [msg] = await db.insert(chatMessagesTable).values({
+              userId: req.user.id,
+              username: req.user.username,
+              avatar: req.user.avatar,
+              message: giftMessage,
+            }).returning();
+
+            res.json({
+              id: String(msg.id),
+              userId: String(msg.userId),
+              username: msg.username,
+              avatar: msg.avatar,
+              message: msg.message,
+              createdAt: msg.createdAt?.toISOString(),
+            });
+            return;
+          }
+        }
+
+        // Invalid command — return error only visible as a response, not saved to chat
+        res.status(400).json({ error: "Invalid /tip command. Usage: /tip @username amount" });
+        return;
+      }
+    }
+
+    // Block /tip for non-owners silently
+    if (/^\/tip\b/i.test(trimmed) && req.user.username.toLowerCase() !== OWNER_USERNAME) {
+      res.status(403).json({ error: "Only the owner can use /tip." });
+      return;
+    }
+
     const [msg] = await db.insert(chatMessagesTable).values({
       userId: req.user.id,
       username: req.user.username,
