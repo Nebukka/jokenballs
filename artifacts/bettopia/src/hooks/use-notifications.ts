@@ -2,7 +2,11 @@ import { useEffect, useRef } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "./use-toast";
 
-export function useNotifications() {
+interface UseNotificationsOptions {
+  onTip?: (message: string) => void;
+}
+
+export function useNotifications({ onTip }: UseNotificationsOptions = {}) {
   const { token, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const seenIds = useRef<Set<number>>(new Set());
@@ -23,14 +27,17 @@ export function useNotifications() {
 
         for (const n of fresh) {
           seenIds.current.add(n.id);
-          const titles: Record<string, string> = {
-            tip: "💎 Tip Received!",
-            mention: "💬 You were mentioned!",
-          };
-          toast({
-            title: titles[n.type] ?? "Notification",
-            description: n.message,
-          });
+          if (n.type === "tip" && onTip) {
+            onTip(n.message);
+          } else {
+            const titles: Record<string, string> = {
+              mention: "💬 You were mentioned!",
+            };
+            toast({
+              title: titles[n.type] ?? "Notification",
+              description: n.message,
+            });
+          }
         }
 
         await fetch("/api/notifications/mark-read", {
@@ -45,5 +52,5 @@ export function useNotifications() {
     poll();
     const interval = setInterval(poll, 5000);
     return () => clearInterval(interval);
-  }, [isAuthenticated, token, toast]);
+  }, [isAuthenticated, token, toast, onTip]);
 }

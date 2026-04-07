@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useCallback } from "react";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -7,6 +7,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { CrashGameProvider } from "./contexts/CrashGameContext";
 import { CurrencyProvider } from "./contexts/CurrencyContext";
 import { useNotifications } from "./hooks/use-notifications";
+import { TipNotification } from "./components/TipNotification";
 import NotFound from "@/pages/not-found";
 
 import Home from "./pages/Home";
@@ -22,8 +23,8 @@ import Tower from "./pages/Cross";
 
 const queryClient = new QueryClient();
 
-function NotificationPoller() {
-  useNotifications();
+function NotificationPoller({ onTip }: { onTip: (msg: string) => void }) {
+  useNotifications({ onTip });
   return null;
 }
 
@@ -46,17 +47,34 @@ function Router() {
 }
 
 function App() {
+  const [tipMessages, setTipMessages] = useState<{ id: number; message: string }[]>([]);
+
+  const handleTip = useCallback((message: string) => {
+    setTipMessages((prev) => [...prev, { id: Date.now(), message }]);
+  }, []);
+
+  const dismissTip = useCallback((id: number) => {
+    setTipMessages((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <CurrencyProvider>
           <CrashGameProvider>
             <TooltipProvider>
-              <NotificationPoller />
+              <NotificationPoller onTip={handleTip} />
               <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
                 <Router />
               </WouterRouter>
               <Toaster />
+              {tipMessages.map((t) => (
+                <TipNotification
+                  key={t.id}
+                  message={t.message}
+                  onDismiss={() => dismissTip(t.id)}
+                />
+              ))}
             </TooltipProvider>
           </CrashGameProvider>
         </CurrencyProvider>
