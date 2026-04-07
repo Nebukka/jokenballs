@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import navalMineSrc from "@assets/naval_mine_1775530215571.webp";
 import { Layout } from "../components/Layout";
 import { useStartMines, useRevealMines, useCashoutMines } from "@workspace/api-client-react";
@@ -12,12 +12,102 @@ import { useToast } from "../hooks/use-toast";
 import { Diamond } from "lucide-react";
 import { motion } from "framer-motion";
 
+/* ── Web Audio sound synthesis ─────────────────────────────── */
+function getAudioCtx(): AudioContext | null {
+  try {
+    return new (window.AudioContext || (window as any).webkitAudioContext)();
+  } catch {
+    return null;
+  }
+}
+
+function playDiamondSound() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc1.type = "sine";
+  osc1.frequency.setValueAtTime(880, now);
+  osc1.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
+
+  osc2.type = "sine";
+  osc2.frequency.setValueAtTime(1320, now);
+  osc2.frequency.exponentialRampToValueAtTime(1760, now + 0.08);
+
+  gain.gain.setValueAtTime(0.18, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+  osc1.connect(gain);
+  osc2.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc1.start(now);
+  osc2.start(now);
+  osc1.stop(now + 0.25);
+  osc2.stop(now + 0.25);
+}
+
+function playExplosionSound() {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  /* White noise burst */
+  const bufferSize = ctx.sampleRate * 0.6;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
+  }
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(0.55, now);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+  /* Low boom oscillator */
+  const boom = ctx.createOscillator();
+  boom.type = "sine";
+  boom.frequency.setValueAtTime(120, now);
+  boom.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+
+  const boomGain = ctx.createGain();
+  boomGain.gain.setValueAtTime(0.45, now);
+  boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+  /* Distortion filter on noise */
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(800, now);
+  filter.frequency.exponentialRampToValueAtTime(80, now + 0.4);
+
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(ctx.destination);
+
+  boom.connect(boomGain);
+  boomGain.connect(ctx.destination);
+
+  noise.start(now);
+  noise.stop(now + 0.65);
+  boom.start(now);
+  boom.stop(now + 0.5);
+}
+
+/* ─────────────────────────────────────────────────────────── */
+
 export default function Mines() {
   const { user, updateUser, deltaBalance } = useAuth();
   const { displayToDl, dlToDisplay, label } = useCurrency();
   const [betAmount, setBetAmount] = useState<number>(10);
   const [mineCount, setMineCount] = useState<number>(3);
-  
+
   const [gameId, setGameId] = useState<string | null>(null);
   const [revealedTiles, setRevealedTiles] = useState<Record<number, 'diamond' | 'mine'>>({});
   const [currentMultiplier, setCurrentMultiplier] = useState<number>(1.0);
@@ -34,7 +124,7 @@ export default function Mines() {
       toast({ title: "Login required", variant: "destructive" });
       return;
     }
-    
+
     startMutation.mutate({ data: { amount: displayToDl(betAmount), mineCount } }, {
       onSuccess: (res) => {
         deltaBalance(-displayToDl(betAmount));
@@ -55,11 +145,17 @@ export default function Mines() {
 
     revealMutation.mutate({ data: { gameId, tileIndex: index } }, {
       onSuccess: (res) => {
+        if (res.isMine) {
+          playExplosionSound();
+        } else {
+          playDiamondSound();
+        }
+
         setRevealedTiles(prev => ({
           ...prev,
           [index]: res.isMine ? 'mine' : 'diamond'
         }));
-        
+
         if (typeof (res as any).newBalance === "number") {
           updateUser({ balance: (res as any).newBalance });
         }
@@ -67,9 +163,9 @@ export default function Mines() {
           setIsGameOver(true);
           setGameId(null);
           if (res.minePositions) setAllMines(res.minePositions);
-          toast({ 
-            title: res.isMine ? "BOOM! You hit a mine!" : "Game Over", 
-            variant: "destructive" 
+          toast({
+            title: res.isMine ? "BOOM! You hit a mine!" : "Game Over",
+            variant: "destructive"
           });
         } else {
           setCurrentMultiplier(res.currentMultiplier);
@@ -83,7 +179,7 @@ export default function Mines() {
 
   const handleCashout = () => {
     if (!gameId || isGameOver) return;
-    
+
     cashoutMutation.mutate({ data: { gameId } }, {
       onSuccess: (res) => {
         if (typeof (res as any).newBalance === "number") {
@@ -92,7 +188,7 @@ export default function Mines() {
         setIsGameOver(true);
         setGameId(null);
         if (res.minePositions) setAllMines(res.minePositions);
-        toast({ 
+        toast({
           title: <span className="text-2xl font-black text-green-400">Cashed out!</span>,
           description: (
             <span className="text-xl font-bold flex items-center gap-1">
@@ -117,41 +213,47 @@ export default function Mines() {
 
         <Card className="bg-card/80 border-border overflow-hidden">
           <CardContent className="p-0 flex flex-col md:flex-row">
-            
+
             {/* Grid Area */}
-            <div className="flex-1 p-8 flex items-center justify-center min-h-[400px] bg-background">
-              <div className="grid grid-cols-5 gap-2 max-w-[400px] w-full aspect-square">
+            <div className="flex-1 p-6 md:p-8 flex items-center justify-center min-h-[380px] md:min-h-[400px] bg-background">
+              {/* Fixed-size container so tiles never reflow */}
+              <div className="grid grid-cols-5 gap-2" style={{ width: 360, height: 360 }}>
                 {Array.from({ length: 25 }).map((_, i) => {
                   const isRevealed = !!revealedTiles[i];
                   const type = revealedTiles[i];
                   const isMineEndgame = isGameOver && allMines.includes(i) && !isRevealed;
+                  const isClickable = !isGameOver && !isRevealed && !!gameId;
 
                   return (
                     <motion.button
-                      whileHover={!isGameOver && !isRevealed && gameId ? { scale: 1.05 } : {}}
-                      whileTap={!isGameOver && !isRevealed && gameId ? { scale: 0.95 } : {}}
+                      whileHover={isClickable ? { scale: 1.06 } : {}}
+                      whileTap={isClickable ? { scale: 0.93 } : {}}
                       key={i}
                       onClick={() => handleReveal(i)}
                       disabled={isGameOver || isRevealed || !gameId}
-                      className={`relative w-full h-full rounded-md shadow-md flex items-center justify-center transition-colors
-                        ${isRevealed 
-                          ? type === 'diamond' 
-                            ? 'bg-green-500/20 border-2 border-green-500 shadow-[inset_0_0_15px_rgba(34,197,94,0.3)]' 
-                            : 'bg-destructive/20 border-2 border-destructive shadow-[inset_0_0_15px_rgba(239,68,68,0.3)]'
+                      /* Always border-2 so size never shifts */
+                      className={`relative rounded-md shadow-md flex items-center justify-center transition-colors border-2
+                        ${isRevealed
+                          ? type === 'diamond'
+                            ? 'bg-green-500/20 border-green-500 shadow-[inset_0_0_15px_rgba(34,197,94,0.3)]'
+                            : 'bg-destructive/20 border-destructive shadow-[inset_0_0_15px_rgba(239,68,68,0.3)]'
                           : isMineEndgame
-                            ? 'bg-destructive/10 border border-destructive/50 opacity-50'
-                            : 'bg-card border border-border hover:bg-card/80'
+                            ? 'bg-destructive/10 border-destructive/40 opacity-50'
+                            : isClickable
+                              ? 'bg-card border-border hover:border-primary/60 hover:bg-primary/10 cursor-pointer'
+                              : 'bg-card border-border opacity-60'
                         }
                       `}
+                      style={{ width: "100%", height: "100%" }}
                     >
                       {isRevealed && type === 'diamond' && (
                         <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
-                          <Diamond className="w-8 h-8 text-green-500 drop-shadow-[0_0_10px_rgba(34,197,94,0.8)]" />
+                          <Diamond className="w-7 h-7 text-green-400 drop-shadow-[0_0_10px_rgba(34,197,94,0.8)]" />
                         </motion.div>
                       )}
                       {isRevealed && type === 'mine' && (
-                        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
-                          <img src={navalMineSrc} alt="mine" className="w-8 h-8 object-contain drop-shadow-[0_0_10px_rgba(239,68,68,0.8)]" style={{ imageRendering: "pixelated" }} />
+                        <motion.div initial={{ scale: 0 }} animate={{ scale: 1.1 }} transition={{ type: "spring", stiffness: 300 }}>
+                          <img src={navalMineSrc} alt="mine" className="w-8 h-8 object-contain drop-shadow-[0_0_12px_rgba(239,68,68,0.9)]" style={{ imageRendering: "pixelated" }} />
                         </motion.div>
                       )}
                       {isMineEndgame && (
@@ -168,9 +270,9 @@ export default function Mines() {
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-muted-foreground flex items-center gap-1">Bet Amount (<GemIcon size={12} /> {label})</label>
                 <div className="flex gap-2">
-                  <Input 
-                    type="number" 
-                    value={betAmount} 
+                  <Input
+                    type="number"
+                    value={betAmount}
                     onChange={(e) => setBetAmount(Number(e.target.value))}
                     disabled={!!gameId}
                     className="bg-input border-border font-mono"
@@ -180,9 +282,9 @@ export default function Mines() {
 
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-muted-foreground">Mines</label>
-                <Input 
-                  type="number" 
-                  value={mineCount} 
+                <Input
+                  type="number"
+                  value={mineCount}
                   onChange={(e) => setMineCount(Number(e.target.value))}
                   disabled={!!gameId}
                   min={1}
@@ -199,8 +301,8 @@ export default function Mines() {
               )}
 
               {gameId ? (
-                <Button 
-                  size="lg" 
+                <Button
+                  size="lg"
                   className="w-full h-14 text-lg font-bold mt-auto bg-green-500 hover:bg-green-600 text-white"
                   onClick={handleCashout}
                   disabled={cashoutMutation.isPending || Object.keys(revealedTiles).length === 0}
@@ -208,8 +310,8 @@ export default function Mines() {
                   Cashout
                 </Button>
               ) : (
-                <Button 
-                  size="lg" 
+                <Button
+                  size="lg"
                   className="w-full h-14 text-lg font-bold mt-auto bg-primary hover:bg-primary/90"
                   onClick={handleStart}
                   disabled={startMutation.isPending}
