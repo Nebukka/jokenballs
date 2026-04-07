@@ -79,6 +79,37 @@ router.post("/users/:id/tip", requireAuth, async (req: any, res) => {
   }
 });
 
+router.get("/users/by-username/:username", async (req, res) => {
+  try {
+    const username = req.params.username;
+    const users = await db
+      .select()
+      .from(usersTable)
+      .where(eq(sql`LOWER(${usersTable.username})`, username.toLowerCase()))
+      .limit(1);
+    if (!users.length) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+    const u = users[0];
+    const netProfit = u.balance != null ? parseFloat((u.balance - 1000).toFixed(2)) : null;
+    res.json({
+      id: String(u.id),
+      username: u.username,
+      avatar: u.avatar,
+      level: u.level,
+      balance: u.balance,
+      netProfit,
+      totalWagered: u.totalWagered,
+      allTimeLow: u.allTimeLow,
+      allTimeHigh: u.allTimeHigh,
+      createdAt: u.createdAt?.toISOString(),
+    });
+  } catch {
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.get("/users/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);

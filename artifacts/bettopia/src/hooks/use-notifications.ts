@@ -1,14 +1,13 @@
 import { useEffect, useRef } from "react";
 import { useAuth } from "../contexts/AuthContext";
-import { useToast } from "./use-toast";
 
 interface UseNotificationsOptions {
   onTip?: (message: string) => void;
+  onMention?: (message: string) => void;
 }
 
-export function useNotifications({ onTip }: UseNotificationsOptions = {}) {
+export function useNotifications({ onTip, onMention }: UseNotificationsOptions = {}) {
   const { token, isAuthenticated } = useAuth();
-  const { toast } = useToast();
   const seenIds = useRef<Set<number>>(new Set());
 
   useEffect(() => {
@@ -29,14 +28,8 @@ export function useNotifications({ onTip }: UseNotificationsOptions = {}) {
           seenIds.current.add(n.id);
           if (n.type === "tip" && onTip) {
             onTip(n.message);
-          } else {
-            const titles: Record<string, string> = {
-              mention: "💬 You were mentioned!",
-            };
-            toast({
-              title: titles[n.type] ?? "Notification",
-              description: n.message,
-            });
+          } else if (n.type === "mention" && onMention) {
+            onMention(n.message);
           }
         }
 
@@ -52,5 +45,5 @@ export function useNotifications({ onTip }: UseNotificationsOptions = {}) {
     poll();
     const interval = setInterval(poll, 5000);
     return () => clearInterval(interval);
-  }, [isAuthenticated, token, toast, onTip]);
+  }, [isAuthenticated, token, onTip, onMention]);
 }

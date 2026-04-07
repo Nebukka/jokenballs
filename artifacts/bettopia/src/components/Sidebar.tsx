@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useGetChatMessages, useSendChatMessage } from "@workspace/api-client-react";
 import { useAuth } from "../contexts/AuthContext";
 import { Input } from "./ui/input";
@@ -12,6 +12,32 @@ import { UserProfileModal } from "./UserProfileModal";
 interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
+}
+
+function renderMessageWithMentions(
+  text: string,
+  onMentionClick: (username: string) => void
+): React.ReactNode[] {
+  const parts = text.split(/(@[a-zA-Z0-9_]+)/g);
+  return parts.map((part, i) => {
+    if (/^@[a-zA-Z0-9_]+$/.test(part)) {
+      const username = part.slice(1);
+      return (
+        <button
+          key={i}
+          onClick={() => onMentionClick(username)}
+          className="font-bold transition-all duration-150 hover:opacity-80"
+          style={{
+            color: "#ffffff",
+            textShadow: "0 0 6px rgba(255,255,255,0.9), 0 0 12px rgba(255,255,255,0.5)",
+          }}
+        >
+          {part}
+        </button>
+      );
+    }
+    return <React.Fragment key={i}>{part}</React.Fragment>;
+  });
 }
 
 export function Sidebar({ isOpen, onToggle }: SidebarProps) {
@@ -37,13 +63,21 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!message.trim() || !user) return;
-
     sendMessage.mutate({ data: { message: message.trim() } }, {
-      onSuccess: () => {
-        setMessage("");
-      }
+      onSuccess: () => setMessage(""),
     });
   };
+
+  const handleMentionClick = useCallback(async (username: string) => {
+    try {
+      const res = await fetch(`/api/users/by-username/${encodeURIComponent(username)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.id) setProfileUserId(data.id);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -113,7 +147,9 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
                         </span>
                         <span className="text-base text-muted-foreground/50 flex-shrink-0">{time}</span>
                       </div>
-                      <p className="text-muted-foreground break-words">{msg.message}</p>
+                      <p className="text-muted-foreground break-words">
+                        {renderMessageWithMentions(msg.message, handleMentionClick)}
+                      </p>
                     </div>
                   </div>
                 </div>

@@ -8,6 +8,7 @@ import { CrashGameProvider } from "./contexts/CrashGameContext";
 import { CurrencyProvider } from "./contexts/CurrencyContext";
 import { useNotifications } from "./hooks/use-notifications";
 import { TipNotification } from "./components/TipNotification";
+import { MentionNotification } from "./components/MentionNotification";
 import NotFound from "@/pages/not-found";
 
 import Home from "./pages/Home";
@@ -23,8 +24,20 @@ import Tower from "./pages/Cross";
 
 const queryClient = new QueryClient();
 
-function NotificationPoller({ onTip }: { onTip: (msg: string) => void }) {
-  useNotifications({ onTip });
+interface PopupNotif {
+  id: number;
+  type: "tip" | "mention";
+  message: string;
+}
+
+function NotificationPoller({
+  onTip,
+  onMention,
+}: {
+  onTip: (msg: string) => void;
+  onMention: (msg: string) => void;
+}) {
+  useNotifications({ onTip, onMention });
   return null;
 }
 
@@ -47,15 +60,18 @@ function Router() {
 }
 
 function App() {
-  const [tipMessages, setTipMessages] = useState<{ id: number; message: string }[]>([]);
+  const [popups, setPopups] = useState<PopupNotif[]>([]);
 
-  const handleTip = useCallback((message: string) => {
-    setTipMessages((prev) => [...prev, { id: Date.now(), message }]);
+  const addPopup = useCallback((type: "tip" | "mention", message: string) => {
+    setPopups((prev) => [...prev, { id: Date.now() + Math.random(), type, message }]);
   }, []);
 
-  const dismissTip = useCallback((id: number) => {
-    setTipMessages((prev) => prev.filter((t) => t.id !== id));
+  const dismissPopup = useCallback((id: number) => {
+    setPopups((prev) => prev.filter((p) => p.id !== id));
   }, []);
+
+  const handleTip = useCallback((msg: string) => addPopup("tip", msg), [addPopup]);
+  const handleMention = useCallback((msg: string) => addPopup("mention", msg), [addPopup]);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -63,18 +79,25 @@ function App() {
         <CurrencyProvider>
           <CrashGameProvider>
             <TooltipProvider>
-              <NotificationPoller onTip={handleTip} />
+              <NotificationPoller onTip={handleTip} onMention={handleMention} />
               <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
                 <Router />
               </WouterRouter>
               <Toaster />
-              {tipMessages.map((t) => (
-                <TipNotification
-                  key={t.id}
-                  message={t.message}
-                  onDismiss={() => dismissTip(t.id)}
-                />
-              ))}
+
+              {popups.map((p, i) => {
+                const bottomOffset = 24 + i * 112;
+                const style = { bottom: bottomOffset, right: 24, position: "fixed" as const };
+                return p.type === "tip" ? (
+                  <div key={p.id} style={style} className="z-[9999] w-80">
+                    <TipNotification message={p.message} onDismiss={() => dismissPopup(p.id)} />
+                  </div>
+                ) : (
+                  <div key={p.id} style={style} className="z-[9999] w-80">
+                    <MentionNotification message={p.message} onDismiss={() => dismissPopup(p.id)} />
+                  </div>
+                );
+              })}
             </TooltipProvider>
           </CrashGameProvider>
         </CurrencyProvider>

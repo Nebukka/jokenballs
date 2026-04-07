@@ -41,7 +41,7 @@ export function TipNotification({ message, onDismiss }: TipNotificationProps) {
   return (
     <div
       className={`
-        fixed bottom-6 right-6 z-[9999] w-80
+        w-80
         transition-all duration-400 ease-out
         ${visible ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-4 scale-95"}
       `}
