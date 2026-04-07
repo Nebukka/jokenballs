@@ -653,7 +653,7 @@ export default function Cases() {
 
   // Shared reel animation runner used by both real opens and demo spins
   const runReelAnimation = (c: Case, perReel: CaseItem[][], wonItemsList: CaseItem[], duration: number, isDemo: boolean) => {
-    const isVertical = false; // always horizontal reels
+    const isVertical = perReel.length > 1; // horizontal for 1 case, vertical columns for 2-4
 
     // Inject item at WINNING_INDEX — purple orb for ≤0.1%, gold orb for ≤3%, real item otherwise
     const updated = perReel.map((items, idx) => {
@@ -1207,81 +1207,134 @@ export default function Cases() {
                   <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: "#a78bfa", zIndex: 99, pointerEvents: "none" }} />
                 </div>
               ) : (
-                /* Animated reels — always horizontal, stacked vertically for 2-4 cases */
+                /* Animated reels */
                 <>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                    {reelItemsPerReel.map((reelItems, idx) => {
-                      const rowH = openCount === 1 ? 148 : openCount === 2 ? 138 : openCount === 3 ? 110 : 96;
-                      const isBonus = bonusReelIndices.has(idx);
-                      const isPurpleBonus = purpleBonusReelIndices.has(idx);
-                      const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : isBonus && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
-
-                      if (modalMode === "bonus_orb" && isPurpleBonus) {
+                  {openCount > 1 ? (
+                    /* VERTICAL columns — side by side, each spinning top-to-bottom */
+                    <div style={{ display: "flex", gap: 8, justifyContent: "center", padding: "12px 16px" }}>
+                      {reelItemsPerReel.map((reelItems, idx) => {
+                        const isBonus = bonusReelIndices.has(idx);
+                        const isPurpleBonus = purpleBonusReelIndices.has(idx);
+                        const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : isBonus && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
                         return (
-                          <motion.div
-                            key={`orb-purple-${idx}`}
-                            initial={{ opacity: 0, scale: 0.6 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ type: "spring", stiffness: 180, damping: 14 }}
-                            style={{ height: rowH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(168,85,247,0.18) 0%, transparent 70%)", position: "relative", overflow: "hidden" }}
-                          >
-                            {["-38px", "38px", "-20px", "20px"].map((x, li) => (
-                              <span key={li} className="lightning-bolt" style={{ position: "absolute", top: `${12 + li * 14}%`, left: `calc(50% + ${x})`, fontSize: li % 2 === 0 ? 20 : 14, animationDelay: `${li * 0.15}s` }}>⚡</span>
-                            ))}
-                            <img src={purpleOrbBaseSrc} alt="Ultra Bonus Orb" style={{ width: 64, height: 64, objectFit: "contain", imageRendering: "pixelated", filter: "hue-rotate(240deg) saturate(1.8) drop-shadow(0 0 22px rgba(168,85,247,0.95)) drop-shadow(0 0 44px rgba(168,85,247,0.5))" }} />
-                            <span className="text-sm font-black tracking-widest animate-pulse uppercase" style={{ color: "#c084fc", textShadow: "0 0 10px #a855f7" }}>⚡ Ultra Bonus! ⚡</span>
-                          </motion.div>
+                          <div key={idx} style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
+                            {modalMode === "bonus_orb" && isPurpleBonus ? (
+                              <motion.div
+                                key={`orb-purple-${idx}`}
+                                initial={{ opacity: 0, scale: 0.6 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                style={{ height: ITEM_V_CONTAINER_H, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(168,85,247,0.18) 0%, transparent 70%)", borderRadius: 8 }}
+                              >
+                                <img src={purpleOrbBaseSrc} alt="Ultra Bonus Orb" style={{ width: 60, height: 60, objectFit: "contain", imageRendering: "pixelated", filter: "hue-rotate(240deg) saturate(1.8) drop-shadow(0 0 18px rgba(168,85,247,0.95))" }} />
+                                <span className="text-xs font-black animate-pulse uppercase" style={{ color: "#c084fc" }}>⚡ Ultra!</span>
+                              </motion.div>
+                            ) : modalMode === "bonus_orb" && isBonus ? (
+                              <motion.div
+                                key={`orb-${idx}`}
+                                initial={{ opacity: 0, scale: 0.6 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                style={{ height: ITEM_V_CONTAINER_H, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.12) 0%, transparent 70%)", borderRadius: 8 }}
+                              >
+                                <img src={legendaryOrbSrc} alt="Bonus Orb" style={{ width: 60, height: 60, objectFit: "contain", imageRendering: "pixelated", filter: "drop-shadow(0 0 18px rgba(251,191,36,0.9))" }} />
+                                <span className="text-xs font-black text-yellow-400 animate-pulse uppercase">Bonus!</span>
+                              </motion.div>
+                            ) : (
+                              <div style={{ position: "relative", height: ITEM_V_CONTAINER_H, overflow: "hidden", borderRadius: 8, background: "#080810" }}>
+                                <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to bottom, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
+                                <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to top, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
+                                <div style={{ position: "absolute", top: ITEM_V_STEP, left: 2, right: 2, height: ITEM_V_HEIGHT, border: `2px solid ${lineColor}`, borderRadius: 6, zIndex: 1, pointerEvents: "none", boxShadow: `0 0 10px ${lineColor}55` }} />
+                                <div
+                                  ref={(el) => { reelRefs.current[idx] = el; }}
+                                  style={{ display: "flex", flexDirection: "column", gap: ITEM_V_GAP, paddingTop: ITEM_V_STEP }}
+                                >
+                                  {reelItems.map((item, i) => <VerticalReelItemBox key={i} item={item} />)}
+                                </div>
+                              </div>
+                            )}
+                            {modalMode === "bonus_spin" && isPurpleBonus && (
+                              <div className="text-center text-[10px] font-bold animate-pulse mt-1 uppercase" style={{ color: "#c084fc" }}>⚡ Ultra!</div>
+                            )}
+                            {modalMode === "bonus_spin" && isBonus && !isPurpleBonus && (
+                              <div className="text-center text-[10px] font-bold text-yellow-400 animate-pulse mt-1 uppercase">🔥 Bonus!</div>
+                            )}
+                          </div>
                         );
-                      }
-
-                      if (modalMode === "bonus_orb" && isBonus) {
+                      })}
+                    </div>
+                  ) : (
+                    /* HORIZONTAL reel — single case with left/right arrows */
+                    <>
+                      {reelItemsPerReel.map((reelItems, idx) => {
+                        const isBonus = bonusReelIndices.has(idx);
+                        const isPurpleBonus = purpleBonusReelIndices.has(idx);
+                        const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : isBonus && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
                         return (
-                          <motion.div
-                            key={`orb-${idx}`}
-                            initial={{ opacity: 0, scale: 0.6 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ type: "spring", stiffness: 180, damping: 14 }}
-                            style={{ height: rowH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.12) 0%, transparent 70%)" }}
-                          >
-                            <img src={legendaryOrbSrc} alt="Bonus Orb" style={{ width: 64, height: 64, objectFit: "contain", imageRendering: "pixelated", filter: "drop-shadow(0 0 20px rgba(251,191,36,0.9)) drop-shadow(0 0 40px rgba(251,191,36,0.5))" }} />
-                            <span className="text-sm font-black tracking-widest text-yellow-400 animate-pulse uppercase">Bonus Round!</span>
-                          </motion.div>
+                          <div key={idx} style={{ position: "relative", height: 148, overflow: "hidden" }}>
+                            {modalMode === "bonus_orb" && isPurpleBonus ? (
+                              <motion.div
+                                key={`orb-purple-${idx}`}
+                                initial={{ opacity: 0, scale: 0.6 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                style={{ height: 148, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(168,85,247,0.18) 0%, transparent 70%)", position: "relative", overflow: "hidden" }}
+                              >
+                                {["-38px", "38px", "-20px", "20px"].map((x, li) => (
+                                  <span key={li} className="lightning-bolt" style={{ position: "absolute", top: `${12 + li * 14}%`, left: `calc(50% + ${x})`, fontSize: li % 2 === 0 ? 20 : 14, animationDelay: `${li * 0.15}s` }}>⚡</span>
+                                ))}
+                                <img src={purpleOrbBaseSrc} alt="Ultra Bonus Orb" style={{ width: 80, height: 80, objectFit: "contain", imageRendering: "pixelated", filter: "hue-rotate(240deg) saturate(1.8) drop-shadow(0 0 22px rgba(168,85,247,0.95)) drop-shadow(0 0 44px rgba(168,85,247,0.5))" }} />
+                                <span className="text-sm font-black tracking-widest animate-pulse uppercase" style={{ color: "#c084fc", textShadow: "0 0 10px #a855f7" }}>⚡ Ultra Bonus! ⚡</span>
+                              </motion.div>
+                            ) : modalMode === "bonus_orb" && isBonus ? (
+                              <motion.div
+                                key={`orb-${idx}`}
+                                initial={{ opacity: 0, scale: 0.6 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                style={{ height: 148, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.12) 0%, transparent 70%)" }}
+                              >
+                                <img src={legendaryOrbSrc} alt="Bonus Orb" style={{ width: 80, height: 80, objectFit: "contain", imageRendering: "pixelated", filter: "drop-shadow(0 0 20px rgba(251,191,36,0.9)) drop-shadow(0 0 40px rgba(251,191,36,0.5))" }} />
+                                <span className="text-sm font-black tracking-widest text-yellow-400 animate-pulse uppercase">Bonus Round!</span>
+                              </motion.div>
+                            ) : (
+                              <>
+                                {/* Left/right arrows */}
+                                <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10, pointerEvents: "none" }}>
+                                  <ChevronLeft style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
+                                </div>
+                                <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10, pointerEvents: "none" }}>
+                                  <ChevronRight style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
+                                </div>
+                                {/* Fade gradients */}
+                                <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to right, #080810, transparent)", zIndex: 1, pointerEvents: "none" }} />
+                                <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to left, #080810, transparent)", zIndex: 1, pointerEvents: "none" }} />
+                                {/* Center line */}
+                                <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: lineColor, zIndex: 99, pointerEvents: "none" }} />
+                                {/* Reel strip */}
+                                <div
+                                  ref={(el) => { reelRefs.current[idx] = el; }}
+                                  style={{ display: "flex", gap: 0, height: "100%", paddingLeft: "calc(50% - 48px)" }}
+                                >
+                                  {reelItems.map((item, i) => <ReelItemBox key={i} item={item} rowHeight={148} />)}
+                                </div>
+                              </>
+                            )}
+                            {modalMode === "bonus_spin" && isPurpleBonus && (
+                              <div className="text-center text-xs font-bold animate-pulse py-1 tracking-widest uppercase" style={{ color: "#c084fc", textShadow: "0 0 8px #a855f7" }}>
+                                ⚡ Ultra Spin — Ultra Rare Only!
+                              </div>
+                            )}
+                            {modalMode === "bonus_spin" && isBonus && (
+                              <div className="text-center text-xs font-bold text-yellow-400 animate-pulse py-1 tracking-widest uppercase">
+                                🔥 Bonus Spin — Rare Items Only!
+                              </div>
+                            )}
+                          </div>
                         );
-                      }
-
-                      return (
-                        <div key={idx} style={{ position: "relative", height: rowH, overflow: "hidden" }}>
-                          {/* Left arrow */}
-                          <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10, pointerEvents: "none" }}>
-                            <ChevronLeft style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
-                          </div>
-                          {/* Right arrow */}
-                          <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10, pointerEvents: "none" }}>
-                            <ChevronRight style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
-                          </div>
-                          {/* Fade gradients */}
-                          <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to right, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
-                          <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to left, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
-                          {/* Center line */}
-                          <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: lineColor, zIndex: 99, pointerEvents: "none" }} />
-                          {/* Reel strip */}
-                          <div
-                            ref={(el) => { reelRefs.current[idx] = el; }}
-                            style={{ display: "flex", gap: 0, height: "100%", paddingLeft: "calc(50% - 48px)" }}
-                          >
-                            {reelItems.map((item, i) => <ReelItemBox key={i} item={item} rowHeight={rowH} />)}
-                          </div>
-                          {/* Bonus label overlay */}
-                          {modalMode === "bonus_spin" && isPurpleBonus && (
-                            <div style={{ position: "absolute", bottom: 2, left: 0, right: 0, zIndex: 10, textAlign: "center", color: "#c084fc" }} className="text-[10px] font-black animate-pulse uppercase">⚡ Ultra!</div>
-                          )}
-                          {modalMode === "bonus_spin" && isBonus && !isPurpleBonus && (
-                            <div style={{ position: "absolute", bottom: 2, left: 0, right: 0, zIndex: 10, textAlign: "center" }} className="text-[10px] font-black text-yellow-400 animate-pulse uppercase">🔥 Bonus!</div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                      })}
+                    </>
+                  )}
                   {modalMode === "opening" && (
                     <div className="text-center text-xs text-muted-foreground animate-pulse py-2">
                       Opening{openCount > 1 ? ` ${openCount} cases` : ""}...
