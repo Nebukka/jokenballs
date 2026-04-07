@@ -43,6 +43,40 @@ function playExplosionSound() {
   noise.start(now); noise.stop(now + 0.65); boom.start(now); boom.stop(now + 0.5);
 }
 
+function playCashoutSound() {
+  const ctx = getAudioCtx(); if (!ctx) return;
+  const now = ctx.currentTime;
+  // Ascending coin arpeggio — quick four-note run
+  [523, 659, 784, 1047].forEach((freq, i) => {
+    const osc = ctx.createOscillator(); const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now + i * 0.07);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.05, now + i * 0.07 + 0.08);
+    gain.gain.setValueAtTime(0, now + i * 0.07);
+    gain.gain.linearRampToValueAtTime(0.22, now + i * 0.07 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.28);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.32);
+  });
+  // Deep bass thud — weight and impact
+  const boom = ctx.createOscillator(); boom.type = "sine";
+  boom.frequency.setValueAtTime(160, now); boom.frequency.exponentialRampToValueAtTime(45, now + 0.18);
+  const boomGain = ctx.createGain();
+  boomGain.gain.setValueAtTime(0.4, now); boomGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+  boom.connect(boomGain); boomGain.connect(ctx.destination);
+  boom.start(now); boom.stop(now + 0.26);
+  // Final shimmer chord — rings out after the arpeggio
+  [523, 659, 784].forEach((freq) => {
+    const osc = ctx.createOscillator(); const gain = ctx.createGain();
+    osc.type = "sine"; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, now + 0.30);
+    gain.gain.linearRampToValueAtTime(0.09, now + 0.32);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.80);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now + 0.30); osc.stop(now + 0.85);
+  });
+}
+
 // ── Difficulty config ────────────────────────────────────────────────────────
 type Difficulty = "easy" | "medium" | "hard" | "extreme";
 
@@ -164,6 +198,7 @@ export default function Cross() {
   const handleCashout = () => {
     const payout = betAmount * currentMult;
     deltaBalance(displayToDl(payout));
+    playCashoutSound();
     { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">Cashed out!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {payout.toFixed(0)} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
     setIsPlaying(false);
   };
