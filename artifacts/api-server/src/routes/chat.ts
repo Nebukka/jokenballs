@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, chatMessagesTable, usersTable } from "@workspace/db";
+import { db, chatMessagesTable, usersTable, notificationsTable } from "@workspace/db";
 import { desc, eq } from "drizzle-orm";
 import { requireAuth } from "./auth";
 
@@ -54,12 +54,40 @@ router.post("/chat/messages", requireAuth, async (req: any, res) => {
       res.status(400).json({ error: "Message too long" });
       return;
     }
+    const trimmed = message.trim();
     const [msg] = await db.insert(chatMessagesTable).values({
       userId: req.user.id,
       username: req.user.username,
       avatar: req.user.avatar,
-      message: message.trim(),
+      message: trimmed,
     }).returning();
+
+    // Detect @username mentions and notify each mentioned user
+    const mentionMatches = [...trimmed.matchAll(/@([a-zA-Z0-9_]+)/g)];
+    if (mentionMatches.length > 0) {
+      // Deduplicate mentions case-insensitively
+      const lowered = new Set(mentionMatches.map((m) => m[1].toLowerCase()));
+
+      // Fetch all users and match case-insensitively in JS
+      const allUsers = await db
+        .select({ id: usersTable.id, username: usersTable.username })
+        .from(usersTable);
+
+      const toNotify = allUsers.filter(
+        (u) => u.id !== req.user.id && lowered.has(u.username.toLowerCase())
+      );
+
+      if (toNotify.length > 0) {
+        await db.insert(notificationsTable).values(
+          toNotify.map((u) => ({
+            userId: u.id,
+            type: "mention",
+            message: `${req.user.username} mentioned you in chat!`,
+          }))
+        );
+      }
+    }
+
     res.json({
       id: String(msg.id),
       userId: String(msg.userId),

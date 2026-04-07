@@ -23,8 +23,12 @@ export function useNotifications() {
 
         for (const n of fresh) {
           seenIds.current.add(n.id);
+          const titles: Record<string, string> = {
+            tip: "💎 Tip Received!",
+            mention: "💬 You were mentioned!",
+          };
           toast({
-            title: n.type === "tip" ? "💎 Tip Received!" : "Notification",
+            title: titles[n.type] ?? "Notification",
             description: n.message,
           });
         }
