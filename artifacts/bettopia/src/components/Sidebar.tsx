@@ -8,6 +8,7 @@ import { Send, X } from "lucide-react";
 import { Link } from "wouter";
 import { UserAvatar } from "./UserAvatar";
 import { UserProfileModal } from "./UserProfileModal";
+import { useToast } from "../hooks/use-toast";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -42,6 +43,7 @@ function renderMessageWithMentions(
 
 export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [message, setMessage] = useState("");
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -74,7 +76,15 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim() || !user || cooldown > 0) return;
+    if (!message.trim() || !user) return;
+    if (cooldown > 0) {
+      toast({
+        title: `Cooldown for ${cooldown} second${cooldown !== 1 ? "s" : ""}`,
+        variant: "destructive",
+        duration: 2000,
+      });
+      return;
+    }
     sendMessage.mutate({ data: { message: message.trim() } }, {
       onSuccess: () => {
         setMessage("");
