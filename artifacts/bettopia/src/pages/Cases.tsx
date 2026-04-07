@@ -1261,7 +1261,7 @@ export default function Cases() {
                               <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to top, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
                               <div style={{ position: "absolute", top: vc.paddingTop - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
                               <div style={{ position: "absolute", top: vc.paddingTop + vc.itemH - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
-                              <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: "#a78bfa", zIndex: 99, pointerEvents: "none" }} />
+                              <div style={{ position: "absolute", top: vc.paddingTop + Math.round(vc.itemH / 2) - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 99, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
                               <div style={{ display: "flex", flexDirection: "column", gap: vc.gap, paddingTop: vc.paddingTop }}>
                                 {colItems.map((item, i) => item && <VerticalReelItemBox key={i} item={item} height={vc.itemH} />)}
                               </div>
@@ -1316,7 +1316,7 @@ export default function Cases() {
                                     <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to top, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
                                     <div style={{ position: "absolute", top: vc.paddingTop - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
                                     <div style={{ position: "absolute", top: vc.paddingTop + vc.itemH - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
-                                    <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: lineColor, zIndex: 99, pointerEvents: "none" }} />
+                                    <div style={{ position: "absolute", top: vc.paddingTop + Math.round(vc.itemH / 2) - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 99, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
                                     <div
                                       ref={(el) => { reelRefs.current[idx] = el; }}
                                       style={{ display: "flex", flexDirection: "column", gap: vc.gap, paddingTop: vc.paddingTop }}
