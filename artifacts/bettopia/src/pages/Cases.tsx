@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import { Layout } from "../components/Layout";
-import { useGetCases, useOpenCase, useCreateCommunityCase, useDeleteCommunityCase } from "@workspace/api-client-react";
+import { useGetCases, openCase, useCreateCommunityCase, useDeleteCommunityCase } from "@workspace/api-client-react";
 import type { Case, CaseItem } from "@workspace/api-client-react";
 import { useAuth } from "../contexts/AuthContext";
 import { Button } from "../components/ui/button";
@@ -248,7 +248,6 @@ export default function Cases() {
   const { formatBalance, label } = useCurrency();
   const { toast } = useToast();
   const fmt = (dl: number) => formatBalance(dl);
-  const openMutation = useOpenCase();
   const createMutation = useCreateCommunityCase();
   const deleteMutation = useDeleteCommunityCase();
 
@@ -596,24 +595,20 @@ export default function Cases() {
 
     const duration = fastMode ? 2000 : 4000;
 
-    // Make openCount parallel API calls
-    const calls: Promise<any>[] = Array.from({ length: openCount }, () =>
-      openMutation.mutateAsync({ id: c.id } as any)
-    );
-
-    Promise.all(calls).then((results) => {
-      // Immediately update balance from the API response — no refetch delay
-      const finalBalance = (results[results.length - 1] as any).newBalance;
-      if (typeof finalBalance === "number") {
-        updateUser({ balance: finalBalance });
-      }
-      const wonItemsList: CaseItem[] = results.map((r: any) => r.item);
-      runReelAnimation(c, perReel, wonItemsList, duration, false);
-    }).catch((err: any) => {
-      setModalMode("info");
-      const msg = err?.data?.error || err?.message || "Unknown error";
-      toast({ title: "Error opening case", description: msg, variant: "destructive" });
-    });
+    // Single batched API call — avoids rate limits from parallel requests
+    openCase(c.id, { body: JSON.stringify({ count: openCount }) } as any)
+      .then((result: any) => {
+        if (typeof result.newBalance === "number") {
+          updateUser({ balance: result.newBalance });
+        }
+        const wonItemsList: CaseItem[] = result.items as CaseItem[];
+        runReelAnimation(c, perReel, wonItemsList, duration, false);
+      })
+      .catch((err: any) => {
+        setModalMode("info");
+        const msg = err?.data?.error || err?.message || "Unknown error";
+        toast({ title: "Error opening case", description: msg, variant: "destructive" });
+      });
   };
 
   // Shared reel animation runner used by both real opens and demo spins
@@ -1554,7 +1549,7 @@ export default function Cases() {
               <div className="w-full flex flex-col gap-2">
                 <button
                   onClick={handleOpen}
-                  disabled={openMutation.isPending || isSpinning}
+                  disabled={isSpinning}
                   className="w-full py-3 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-base transition-all disabled:opacity-60 shadow-[0_0_20px_rgba(167,139,250,0.3)]"
                 >
                   Open{fastMode ? " ⚡" : ""}

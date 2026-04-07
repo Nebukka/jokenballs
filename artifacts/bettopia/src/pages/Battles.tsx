@@ -15,7 +15,7 @@ import { BattleScreen } from "../components/BattleScreen";
 export default function Battles() {
   const { data: battles = [], isLoading } = useGetBattles({
     query: {
-      refetchInterval: 1500,
+      refetchInterval: 3000,
       refetchIntervalInBackground: true,
     }
   });

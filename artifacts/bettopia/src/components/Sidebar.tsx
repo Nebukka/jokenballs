@@ -48,7 +48,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
 
   const { data: messages = [] } = useGetChatMessages({
     query: {
-      refetchInterval: 1500,
+      refetchInterval: 3000,
       refetchIntervalInBackground: true,
     }
   });

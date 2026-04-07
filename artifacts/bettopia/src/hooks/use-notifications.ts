@@ -43,7 +43,7 @@ export function useNotifications({ onTip, onMention }: UseNotificationsOptions =
     };
 
     poll();
-    const interval = setInterval(poll, 5000);
+    const interval = setInterval(poll, 8000);
     return () => clearInterval(interval);
   }, [isAuthenticated, token, onTip, onMention]);
 }
