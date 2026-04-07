@@ -532,6 +532,50 @@ export default function Cases() {
     });
   };
 
+  const playStopClick = () => {
+    const ctx = audioCtxRef.current;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const sr = ctx.sampleRate;
+    const master = ctx.createGain();
+    master.gain.value = 0.75;
+    master.connect(ctx.destination);
+    // Sharp transient — crisp attack snap
+    const transientLen = Math.floor(sr * 0.010);
+    const transientBuf = ctx.createBuffer(1, transientLen, sr);
+    const td = transientBuf.getChannelData(0);
+    for (let i = 0; i < transientLen; i++) td[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / transientLen, 2);
+    const transient = ctx.createBufferSource();
+    transient.buffer = transientBuf;
+    const tf = ctx.createBiquadFilter();
+    tf.type = "bandpass"; tf.frequency.value = 3800; tf.Q.value = 0.8;
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.45, t); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.010);
+    transient.connect(tf); tf.connect(tg); tg.connect(master);
+    transient.start(t);
+    // Deep thud — fundamental tone dropping
+    const thud = ctx.createOscillator();
+    thud.type = "sine";
+    thud.frequency.setValueAtTime(300, t);
+    thud.frequency.exponentialRampToValueAtTime(75, t + 0.10);
+    const thudGain = ctx.createGain();
+    thudGain.gain.setValueAtTime(0, t);
+    thudGain.gain.linearRampToValueAtTime(0.9, t + 0.003);
+    thudGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    thud.connect(thudGain); thudGain.connect(master);
+    thud.start(t); thud.stop(t + 0.18);
+    // Metallic shimmer — brief high harmonic ring
+    const shimmer = ctx.createOscillator();
+    shimmer.type = "sine";
+    shimmer.frequency.value = 640;
+    const shimmerGain = ctx.createGain();
+    shimmerGain.gain.setValueAtTime(0, t);
+    shimmerGain.gain.linearRampToValueAtTime(0.14, t + 0.003);
+    shimmerGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    shimmer.connect(shimmerGain); shimmerGain.connect(master);
+    shimmer.start(t); shimmer.stop(t + 0.11);
+  };
+
   const stopTickMonitors = () => {
     tickRafIds.current.forEach((id) => cancelAnimationFrame(id));
     tickRafIds.current.clear();
@@ -793,6 +837,7 @@ export default function Cases() {
 
           setTimeout(() => {
             stopTickMonitors();
+            playStopClick();
             setIsDemoSpin(isDemo);
             setWonItems(wonItemsList);
             setModalMode("result");
@@ -803,6 +848,7 @@ export default function Cases() {
         }, 2200);
         // ─────────────────────────────────────────────────────────────────────
       } else {
+        playStopClick();
         setIsDemoSpin(isDemo);
         setWonItems(wonItemsList);
         setModalMode("result");
