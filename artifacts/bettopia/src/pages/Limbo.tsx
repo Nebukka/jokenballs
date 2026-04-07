@@ -132,7 +132,7 @@ export default function Limbo() {
         });
       },
       onError: (err: any) => {
-        toast({ title: "Error", description: err.error || "Failed to play", variant: "destructive" });
+        toast({ title: "Error", description: err.data?.error || err.message || "Failed to play", variant: "destructive" });
         setIsRolling(false);
         setDisplayedMult(null);
       },

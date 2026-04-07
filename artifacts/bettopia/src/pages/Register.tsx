@@ -26,7 +26,7 @@ export default function Register() {
         setLocation("/");
       },
       onError: (err: any) => {
-        toast({ title: "Error registering", description: err.error || "Unknown error", variant: "destructive" });
+        toast({ title: "Error registering", description: err.data?.error || err.message || "Unknown error", variant: "destructive" });
       }
     });
   };

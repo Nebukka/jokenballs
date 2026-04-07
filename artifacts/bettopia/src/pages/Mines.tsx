@@ -184,7 +184,7 @@ export default function Mines() {
         setAllMines([]);
       },
       onError: (err: any) => {
-        toast({ title: "Error starting game", description: err.error || "Unknown error", variant: "destructive" });
+        toast({ title: "Error starting game", description: err.data?.error || err.message || "Unknown error", variant: "destructive" });
       }
     });
   };
@@ -218,7 +218,7 @@ export default function Mines() {
         }
       },
       onError: (err: any) => {
-        toast({ title: "Error revealing tile", description: err.error || "Unknown error", variant: "destructive" });
+        toast({ title: "Error revealing tile", description: err.data?.error || err.message || "Unknown error", variant: "destructive" });
       }
     });
   };
@@ -238,7 +238,7 @@ export default function Mines() {
         { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">Cashed out!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {Math.floor(betAmount + dlToDisplay(res.profit)).toLocaleString()} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
       },
       onError: (err: any) => {
-        toast({ title: "Error cashing out", description: err.error || "Unknown error", variant: "destructive" });
+        toast({ title: "Error cashing out", description: err.data?.error || err.message || "Unknown error", variant: "destructive" });
       }
     });
   };
