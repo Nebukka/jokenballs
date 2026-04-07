@@ -324,6 +324,7 @@ export default function Cases() {
   const [openCount, setOpenCount] = useState(1);
   const [sortOrder, setSortOrder] = useState<"price_desc" | "price_asc" | "chance_desc" | "chance_asc">("price_desc");
   const [catalogSort, setCatalogSort] = useState<"price_desc" | "price_asc">("price_desc");
+  const [createTab, setCreateTab] = useState<"catalog" | "settings">("catalog");
   const reelRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // ── Audio engine ─────────────────────────────────────────────────────────
@@ -1072,16 +1073,31 @@ export default function Cases() {
       <Dialog open={showCreateDialog} onOpenChange={(open) => { if (!open) { setShowCreateDialog(false); setCaseName(""); setDraftItems([]); setChestColor(null); setFeaturedItemUrl(null); } }}>
         <DialogContent className="inset-0 translate-x-0 translate-y-0 left-0 top-0 max-w-none w-screen h-screen rounded-none border-0 p-0 bg-background flex flex-col overflow-hidden">
           {/* Header bar */}
-          <div className="flex items-center justify-between px-8 py-5 border-b border-border bg-card/60 flex-shrink-0">
-            <DialogTitle className="text-2xl font-bold">Create a Case</DialogTitle>
+          <div className="flex items-center justify-between px-4 sm:px-8 py-4 sm:py-5 border-b border-border bg-card/60 flex-shrink-0">
+            <DialogTitle className="text-xl sm:text-2xl font-bold">Create a Case</DialogTitle>
+            {/* Mobile tab switcher */}
+            <div className="flex md:hidden rounded-lg border border-border overflow-hidden text-sm font-semibold">
+              <button
+                onClick={() => setCreateTab("catalog")}
+                className={`px-4 py-1.5 transition-colors ${createTab === "catalog" ? "bg-primary text-white" : "bg-background text-muted-foreground"}`}
+              >
+                Catalog
+              </button>
+              <button
+                onClick={() => setCreateTab("settings")}
+                className={`px-4 py-1.5 transition-colors ${createTab === "settings" ? "bg-primary text-white" : "bg-background text-muted-foreground"}`}
+              >
+                Settings
+              </button>
+            </div>
           </div>
 
-          {/* Body: left settings panel + right catalog panel */}
+          {/* Body: side-by-side on desktop, tabbed on mobile */}
           <div className="flex flex-1 overflow-hidden">
 
-            {/* ── Left panel: settings ── */}
-            <div className="w-[420px] flex-shrink-0 border-r border-border flex flex-col overflow-y-auto">
-              <div className="p-8 space-y-6 flex-1">
+            {/* ── Left / Settings panel ── visible always on md+, or when tab=settings on mobile */}
+            <div className={`${createTab === "settings" ? "flex" : "hidden"} md:flex w-full md:w-[420px] flex-shrink-0 md:border-r border-border flex-col overflow-y-auto`}>
+              <div className="p-4 sm:p-8 space-y-6 flex-1">
 
                 {/* Case Logo */}
                 <div className="space-y-3">
@@ -1191,7 +1207,7 @@ export default function Cases() {
               </div>
 
               {/* Sticky footer */}
-              <div className="p-8 pt-0 space-y-2 flex-shrink-0">
+              <div className="p-4 sm:p-8 pt-0 space-y-2 flex-shrink-0">
                 <Button onClick={handleCreateCase} disabled={createMutation.isPending || !chestColor || !caseName.trim() || draftItems.length < 2 || Math.abs(totalChance - 100) > 0.0001} className="w-full bg-primary hover:bg-primary/90 font-bold py-5 text-base">
                   {createMutation.isPending ? "Creating..." : "Create Case"}
                 </Button>
@@ -1203,9 +1219,9 @@ export default function Cases() {
               </div>
             </div>
 
-            {/* ── Right panel: item catalog ── */}
-            <div className="flex-1 flex flex-col overflow-hidden">
-              <div className="flex items-center justify-between px-8 py-4 border-b border-border flex-shrink-0">
+            {/* ── Right / Catalog panel ── visible always on md+, or when tab=catalog on mobile */}
+            <div className={`${createTab === "catalog" ? "flex" : "hidden"} md:flex flex-1 flex-col overflow-hidden`}>
+              <div className="flex items-center justify-between px-4 sm:px-8 py-4 border-b border-border flex-shrink-0">
                 <span className="text-sm font-medium text-muted-foreground">Item Catalog — click to add</span>
                 <button
                   onClick={() => setCatalogSort((s) => s === "price_desc" ? "price_asc" : "price_desc")}
@@ -1216,7 +1232,7 @@ export default function Cases() {
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-6">
-                <div className="grid grid-cols-8 gap-2">
+                <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
                   {[...ITEMS_CATALOG].sort((a, b) => catalogSort === "price_desc" ? b.value - a.value : a.value - b.value).map((cat) => (
                     <button
                       key={cat.id}
