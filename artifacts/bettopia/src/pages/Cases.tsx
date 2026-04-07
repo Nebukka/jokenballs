@@ -1544,16 +1544,12 @@ export default function Cases() {
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-3">
-                    <div className="text-4xl font-black">You Won!</div>
-                    <div className="flex items-center gap-2 text-5xl font-black text-primary">
-                      {fmt(wonItems.reduce((s, i) => s + i.value, 0))} <GemIcon size={32} />
+                    <div className="text-3xl font-bold italic tracking-tight text-primary">You Won!</div>
+                    <div className="flex items-center gap-2 text-3xl font-bold text-white">
+                      {fmt(wonItems.reduce((s, i) => s + i.value, 0))} <GemIcon size={22} />
                     </div>
                   </div>
                 )}
-                <div className="flex gap-3">
-                  <Button variant="outline" className="px-7" onClick={handleOpenAgain}>Open Again</Button>
-                  <Button className="px-7 bg-primary hover:bg-primary/90" onClick={closeModal}>Close</Button>
-                </div>
               </div>
             )}
 
