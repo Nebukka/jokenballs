@@ -216,8 +216,8 @@ export default function Mines() {
 
             {/* Grid Area */}
             <div className="flex-1 p-6 md:p-8 flex items-center justify-center min-h-[380px] md:min-h-[400px] bg-background">
-              {/* Fixed-size container so tiles never reflow */}
-              <div className="grid grid-cols-5 gap-2" style={{ width: 360, height: 360 }}>
+              {/* Each tile is a fixed 64×64px — grid never reflows */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 64px)", gridTemplateRows: "repeat(5, 64px)", gap: 6 }}>
                 {Array.from({ length: 25 }).map((_, i) => {
                   const isRevealed = !!revealedTiles[i];
                   const type = revealedTiles[i];
@@ -225,18 +225,15 @@ export default function Mines() {
                   const isClickable = !isGameOver && !isRevealed && !!gameId;
 
                   return (
-                    <motion.button
-                      whileHover={isClickable ? { scale: 1.06 } : {}}
-                      whileTap={isClickable ? { scale: 0.93 } : {}}
+                    <button
                       key={i}
                       onClick={() => handleReveal(i)}
                       disabled={isGameOver || isRevealed || !gameId}
-                      /* Always border-2 so size never shifts */
-                      className={`relative rounded-md shadow-md flex items-center justify-center transition-colors border-2
+                      className={`rounded-md flex items-center justify-center border-2 transition-colors
                         ${isRevealed
                           ? type === 'diamond'
-                            ? 'bg-green-500/20 border-green-500 shadow-[inset_0_0_15px_rgba(34,197,94,0.3)]'
-                            : 'bg-destructive/20 border-destructive shadow-[inset_0_0_15px_rgba(239,68,68,0.3)]'
+                            ? 'bg-green-500/20 border-green-500 shadow-[inset_0_0_12px_rgba(34,197,94,0.3)]'
+                            : 'bg-destructive/20 border-destructive shadow-[inset_0_0_12px_rgba(239,68,68,0.3)]'
                           : isMineEndgame
                             ? 'bg-destructive/10 border-destructive/40 opacity-50'
                             : isClickable
@@ -244,22 +241,22 @@ export default function Mines() {
                               : 'bg-card border-border opacity-60'
                         }
                       `}
-                      style={{ width: "100%", height: "100%" }}
+                      style={{ width: 64, height: 64, flexShrink: 0 }}
                     >
                       {isRevealed && type === 'diamond' && (
-                        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
+                        <motion.div initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 400, damping: 18 }}>
                           <Diamond className="w-7 h-7 text-green-400 drop-shadow-[0_0_10px_rgba(34,197,94,0.8)]" />
                         </motion.div>
                       )}
                       {isRevealed && type === 'mine' && (
-                        <motion.div initial={{ scale: 0 }} animate={{ scale: 1.1 }} transition={{ type: "spring", stiffness: 300 }}>
+                        <motion.div initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 14 }}>
                           <img src={navalMineSrc} alt="mine" className="w-8 h-8 object-contain drop-shadow-[0_0_12px_rgba(239,68,68,0.9)]" style={{ imageRendering: "pixelated" }} />
                         </motion.div>
                       )}
                       {isMineEndgame && (
                         <img src={navalMineSrc} alt="mine" className="w-6 h-6 object-contain opacity-50" style={{ imageRendering: "pixelated" }} />
                       )}
-                    </motion.button>
+                    </button>
                   );
                 })}
               </div>
