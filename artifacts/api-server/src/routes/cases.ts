@@ -6,83 +6,15 @@ import type { CaseItem } from "@workspace/db";
 
 const router: IRouter = Router();
 
-const GROWTOPIA_CASES = [
-  {
-    name: "Starter Case",
-    imageUrl: "https://static.wikia.nocookie.net/growtopia/images/9/9e/ItemSprites.png/revision/latest?cb=20211123030456",
-    price: 50,
-    category: "standard",
-    items: [
-      { id: "world_lock", name: "World Lock", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "common", value: 10, chance: 60, color: "#9e9e9e" },
-      { id: "diamond_lock", name: "Diamond Lock", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "uncommon", value: 50, chance: 25, color: "#2196f3" },
-      { id: "magplant", name: "Magplant", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "rare", value: 200, chance: 10, color: "#4caf50" },
-      { id: "magplant5000", name: "Legendary Magplant 5000", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "epic", value: 800, chance: 4, color: "#9c27b0" },
-      { id: "golden_world_lock", name: "Golden World Lock", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "mythic", value: 3000, chance: 1, color: "#ffd700" },
-    ] as CaseItem[]
-  },
-  {
-    name: "Rare Finds",
-    imageUrl: "https://static.wikia.nocookie.net/growtopia/images/9/9e/ItemSprites.png/revision/latest?cb=20211123030456",
-    price: 150,
-    category: "standard",
-    items: [
-      { id: "diamond_lock", name: "Diamond Lock", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "uncommon", value: 50, chance: 50, color: "#2196f3" },
-      { id: "magplant", name: "Magplant", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "rare", value: 200, chance: 25, color: "#4caf50" },
-      { id: "halloween_bat", name: "Halloween Bat", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "legendary", value: 400, chance: 12, color: "#ff9800" },
-      { id: "legendary_wings", name: "Legendary Wings", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "epic", value: 1000, chance: 8, color: "#9c27b0" },
-      { id: "angel_wings", name: "Angel Wings", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "mythic", value: 5000, chance: 5, color: "#ffd700" },
-    ] as CaseItem[]
-  },
-  {
-    name: "Legendary Box",
-    imageUrl: "https://static.wikia.nocookie.net/growtopia/images/9/9e/ItemSprites.png/revision/latest?cb=20211123030456",
-    price: 500,
-    category: "premium",
-    items: [
-      { id: "magplant", name: "Magplant", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "rare", value: 200, chance: 40, color: "#4caf50" },
-      { id: "halloween_bat", name: "Halloween Bat", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "legendary", value: 400, chance: 25, color: "#ff9800" },
-      { id: "angel_wings", name: "Angel Wings", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "epic", value: 5000, chance: 20, color: "#9c27b0" },
-      { id: "dragon_hand", name: "Dragon Hand", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "epic", value: 3000, chance: 10, color: "#f44336" },
-      { id: "celestial_dragon", name: "Celestial Dragon", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "mythic", value: 15000, chance: 5, color: "#e040fb" },
-    ] as CaseItem[]
-  },
-  {
-    name: "Diamond Case",
-    imageUrl: "https://static.wikia.nocookie.net/growtopia/images/9/9e/ItemSprites.png/revision/latest?cb=20211123030456",
-    price: 1000,
-    category: "premium",
-    items: [
-      { id: "angel_wings", name: "Angel Wings", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "epic", value: 5000, chance: 35, color: "#9c27b0" },
-      { id: "dragon_hand", name: "Dragon Hand", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "epic", value: 3000, chance: 30, color: "#f44336" },
-      { id: "celestial_dragon", name: "Celestial Dragon", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "mythic", value: 15000, chance: 20, color: "#e040fb" },
-      { id: "nether_wings", name: "Nether Wings", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "legendary", value: 8000, chance: 12, color: "#37474f" },
-      { id: "legendary_celestial", name: "Legendary Celestial", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "divine", value: 50000, chance: 3, color: "#ffd700" },
-    ] as CaseItem[]
-  },
-  {
-    name: "Celestial Crate",
-    imageUrl: "https://static.wikia.nocookie.net/growtopia/images/9/9e/ItemSprites.png/revision/latest?cb=20211123030456",
-    price: 2500,
-    category: "exclusive",
-    items: [
-      { id: "celestial_dragon", name: "Celestial Dragon", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "mythic", value: 15000, chance: 40, color: "#e040fb" },
-      { id: "nether_wings", name: "Nether Wings", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "legendary", value: 8000, chance: 30, color: "#37474f" },
-      { id: "legendary_celestial", name: "Legendary Celestial", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "divine", value: 50000, chance: 15, color: "#ffd700" },
-      { id: "god_of_destruction", name: "God of Destruction", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "divine", value: 100000, chance: 10, color: "#ff1744" },
-      { id: "ultimate_legendary", name: "Ultimate Legendary", imageUrl: "https://static.wikia.nocookie.net/growtopia/images/0/09/ItemSprites.png/revision/latest/scale-to-width-down/20?cb=20211123030456", rarity: "divine", value: 250000, chance: 5, color: "#ffffff" },
-    ] as CaseItem[]
-  },
-];
+const DEFAULT_CASE_NAMES = ["Starter Case", "Rare Finds", "Legendary Box", "Diamond Case", "Celestial Crate"];
 
-async function seedCases() {
-  const existing = await db.select().from(casesTable).limit(1);
-  if (existing.length) return;
-  for (const c of GROWTOPIA_CASES) {
-    await db.insert(casesTable).values(c);
+async function removeDefaultCases() {
+  for (const name of DEFAULT_CASE_NAMES) {
+    await db.delete(casesTable).where(eq(casesTable.name, name as any));
   }
 }
 
-seedCases().catch(console.error);
+removeDefaultCases().catch(console.error);
 
 function formatCase(c: any) {
   return {
