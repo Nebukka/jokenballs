@@ -1197,7 +1197,7 @@ export default function Cases() {
             </div>
 
             {/* Reel — always visible. Static 11-item preview in info/result mode, animated 60-item reel while opening */}
-            <div className="border-y border-border/20" style={{ background: "#080810" }}>
+            <div className="border-y border-border/20" style={{ background: "#13132a" }}>
               {modalMode === "info" || (modalMode === "result" && reelItemsPerReel.length === 0) ? (
                 openCount === 1 ? (
                 /* Single horizontal reel preview */
@@ -1211,8 +1211,8 @@ export default function Cases() {
                     <ChevronRight style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
                   </div>
                   <div style={{ position: "absolute", inset: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to right, #080810, transparent)", zIndex: 1, pointerEvents: "none" }} />
-                    <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to left, #080810, transparent)", zIndex: 1, pointerEvents: "none" }} />
+                    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to right, #13132a, transparent)", zIndex: 1, pointerEvents: "none" }} />
+                    <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to left, #13132a, transparent)", zIndex: 1, pointerEvents: "none" }} />
                     <div className="flex gap-0 items-center">
                       {staticReel.map((item, i) => <ReelItemBox key={i} item={item} highlighted={i === 5} rowHeight={148} />)}
                     </div>
@@ -1221,7 +1221,7 @@ export default function Cases() {
                 </div>
                 ) : (
                 /* Multi-column vertical static preview — immediately reflects openCount */
-                <div style={{ display: "flex", gap: 8, justifyContent: "center", padding: "12px 16px" }}>
+                <div style={{ display: "flex", gap: 16, justifyContent: "center", padding: "12px 16px" }}>
                   {Array.from({ length: openCount }).map((_, idx) => {
                     const colItems = staticReel.length >= 3
                       ? [
@@ -1232,9 +1232,9 @@ export default function Cases() {
                       : staticReel.slice(0, 3);
                     return (
                       <div key={idx} style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
-                        <div style={{ position: "relative", height: ITEM_V_CONTAINER_H, overflow: "hidden", borderRadius: 8, background: "#080810" }}>
-                          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to bottom, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
-                          <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to top, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
+                        <div style={{ position: "relative", height: ITEM_V_CONTAINER_H, overflow: "hidden", borderRadius: 8, background: "#13132a" }}>
+                          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to bottom, #13132a, transparent)", zIndex: 2, pointerEvents: "none" }} />
+                          <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to top, #13132a, transparent)", zIndex: 2, pointerEvents: "none" }} />
                           <div style={{ position: "absolute", top: ITEM_V_STEP - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
                           <div style={{ position: "absolute", top: ITEM_V_STEP + ITEM_V_HEIGHT - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
                           <div style={{ display: "flex", flexDirection: "column", gap: ITEM_V_GAP, paddingTop: ITEM_V_STEP }}>
@@ -1251,7 +1251,7 @@ export default function Cases() {
                 <>
                   {openCount > 1 ? (
                     /* VERTICAL columns — side by side, each spinning top-to-bottom */
-                    <div style={{ display: "flex", gap: 8, justifyContent: "center", padding: "12px 16px" }}>
+                    <div style={{ display: "flex", gap: 16, justifyContent: "center", padding: "12px 16px" }}>
                       {reelItemsPerReel.map((reelItems, idx) => {
                         const isBonus = bonusReelIndices.has(idx);
                         const isPurpleBonus = purpleBonusReelIndices.has(idx);
@@ -1281,9 +1281,9 @@ export default function Cases() {
                                 <span className="text-xs font-black text-yellow-400 animate-pulse uppercase">Bonus!</span>
                               </motion.div>
                             ) : (
-                              <div style={{ position: "relative", height: ITEM_V_CONTAINER_H, overflow: "hidden", borderRadius: 8, background: "#080810" }}>
-                                <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to bottom, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
-                                <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to top, #080810, transparent)", zIndex: 2, pointerEvents: "none" }} />
+                              <div style={{ position: "relative", height: ITEM_V_CONTAINER_H, overflow: "hidden", borderRadius: 8, background: "#13132a" }}>
+                                <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to bottom, #13132a, transparent)", zIndex: 2, pointerEvents: "none" }} />
+                                <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to top, #13132a, transparent)", zIndex: 2, pointerEvents: "none" }} />
                                 {/* Top horizontal line */}
                                 <div style={{ position: "absolute", top: ITEM_V_STEP - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
                                 {/* Bottom horizontal line */}
@@ -1350,8 +1350,8 @@ export default function Cases() {
                                   <ChevronRight style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
                                 </div>
                                 {/* Fade gradients */}
-                                <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to right, #080810, transparent)", zIndex: 1, pointerEvents: "none" }} />
-                                <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to left, #080810, transparent)", zIndex: 1, pointerEvents: "none" }} />
+                                <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to right, #13132a, transparent)", zIndex: 1, pointerEvents: "none" }} />
+                                <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to left, #13132a, transparent)", zIndex: 1, pointerEvents: "none" }} />
                                 {/* Center line */}
                                 <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: lineColor, zIndex: 99, pointerEvents: "none" }} />
                                 {/* Reel strip */}
