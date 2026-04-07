@@ -25,11 +25,19 @@ const ITEM_COUNT = 60;
 const WINNING_INDEX = 45;
 const REEL_PL = 398;
 
-// Vertical reel constants (2-4 case opens)
-const ITEM_V_HEIGHT = 104;
-const ITEM_V_GAP = 20;
-const ITEM_V_STEP = ITEM_V_HEIGHT + ITEM_V_GAP;
-const ITEM_V_CONTAINER_H = 3 * ITEM_V_HEIGHT + 2 * ITEM_V_GAP;
+// Reel background — matches the chat sidebar
+const REEL_BG = "hsl(var(--sidebar))";
+
+// Per-count vertical reel sizing
+function getVConfig(count: number) {
+  // count 2 → big items (same visual size as single-case 1)
+  // count 3-4 → smaller items that fit side by side
+  const itemH = count === 2 ? 148 : 108;
+  const gap   = count === 2 ? 20  : 14;
+  const step  = itemH + gap;
+  const containerH = 3 * itemH + 2 * gap;
+  return { itemH, gap, step, containerH };
+}
 
 const CHEST_COLORS = [
   { label: "Original",  hex: "#7B4A1E" },
@@ -225,7 +233,7 @@ function VerticalItemBox({ item }: { item: CaseItem }) {
   return (
     <div
       className="flex items-center gap-2.5 px-2.5 bg-card/90 rounded-md flex-shrink-0"
-      style={{ height: ITEM_V_HEIGHT, border: `2px solid ${hex}44` }}
+      style={{ height: 80, border: `2px solid ${hex}44` }}
     >
       <div className="w-10 h-10 flex items-center justify-center flex-shrink-0" style={{ filter: `drop-shadow(0 0 5px ${hex}99)` }}>
         <ItemThumbnail item={item} size="md" />
@@ -260,13 +268,13 @@ function ReelItemBox({ item, highlighted = false, rowHeight = 148 }: { item: Cas
 }
 
 /* Vertical reel-only item — no text, just image */
-function VerticalReelItemBox({ item }: { item: CaseItem }) {
+function VerticalReelItemBox({ item, height = 108 }: { item: CaseItem; height?: number }) {
   const rarity = rarityFromChance(item.chance);
   const hex = RARITY_HEX[rarity] ?? "#888";
   return (
     <div
       className="flex items-center justify-center flex-shrink-0"
-      style={{ height: ITEM_V_HEIGHT, borderLeft: `3px solid ${hex}88`, width: "100%" }}
+      style={{ height, borderLeft: `3px solid ${hex}88`, width: "100%" }}
     >
       <div style={{ filter: `drop-shadow(0 0 6px ${hex}99)` }}>
         <ItemThumbnail item={item} size="md" />
@@ -517,7 +525,7 @@ export default function Cases() {
   };
 
   const startTickMonitor = (el: HTMLElement, isVertical = false) => {
-    const ITEM_STEP = isVertical ? ITEM_V_STEP : (ITEM_WIDTH + 8);
+    const ITEM_STEP = isVertical ? getVConfig(openCount).step : (ITEM_WIDTH + 8);
     let lastIdx = -1;
     const loop = () => {
       const mat = window.getComputedStyle(el).transform;
@@ -686,7 +694,7 @@ export default function Cases() {
         if (ref) {
           const randomOffset = Math.floor(Math.random() * 60) - 30;
           if (isVertical) {
-            const targetScroll = WINNING_INDEX * ITEM_V_STEP + randomOffset;
+            const targetScroll = WINNING_INDEX * getVConfig(openCount).step + randomOffset;
             ref.style.transition = `transform ${duration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
             ref.style.transform = `translateY(-${targetScroll}px)`;
             startTickMonitor(ref, true);
@@ -756,7 +764,7 @@ export default function Cases() {
               if (ref) {
                 const randomOffset = Math.floor(Math.random() * 60) - 30;
                 if (isVertical) {
-                  const targetScroll = WINNING_INDEX * ITEM_V_STEP + randomOffset;
+                  const targetScroll = WINNING_INDEX * getVConfig(openCount).step + randomOffset;
                   ref.style.transition = `transform ${bonusDuration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
                   ref.style.transform = `translateY(-${targetScroll}px)`;
                   startTickMonitor(ref, true);
@@ -1197,11 +1205,11 @@ export default function Cases() {
             </div>
 
             {/* Reel — always visible. Static 11-item preview in info/result mode, animated 60-item reel while opening */}
-            <div className="border-y border-border/20" style={{ background: "#13132a" }}>
+            <div className="border-y border-border/20" style={{ background: REEL_BG }}>
               {modalMode === "info" || (modalMode === "result" && reelItemsPerReel.length === 0) ? (
                 openCount === 1 ? (
                 /* Single horizontal reel preview */
-                <div style={{ position: "relative", height: 148, overflow: "hidden" }}>
+                <div style={{ position: "relative", height: 168, overflow: "hidden" }}>
                   {/* Left arrow */}
                   <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10, pointerEvents: "none" }}>
                     <ChevronLeft style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
@@ -1211,101 +1219,109 @@ export default function Cases() {
                     <ChevronRight style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
                   </div>
                   <div style={{ position: "absolute", inset: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to right, #13132a, transparent)", zIndex: 1, pointerEvents: "none" }} />
-                    <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to left, #13132a, transparent)", zIndex: 1, pointerEvents: "none" }} />
+                    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 120, background: `linear-gradient(to right, ${REEL_BG}, transparent)`, zIndex: 1, pointerEvents: "none" }} />
+                    <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 120, background: `linear-gradient(to left, ${REEL_BG}, transparent)`, zIndex: 1, pointerEvents: "none" }} />
                     <div className="flex gap-0 items-center">
-                      {staticReel.map((item, i) => <ReelItemBox key={i} item={item} highlighted={i === 5} rowHeight={148} />)}
+                      {staticReel.map((item, i) => <ReelItemBox key={i} item={item} highlighted={i === 5} rowHeight={168} />)}
                     </div>
                   </div>
                   <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: "#a78bfa", zIndex: 99, pointerEvents: "none" }} />
                 </div>
                 ) : (
                 /* Multi-column vertical static preview — immediately reflects openCount */
-                <div style={{ display: "flex", gap: 16, justifyContent: "center", padding: "12px 16px" }}>
-                  {Array.from({ length: openCount }).map((_, idx) => {
-                    const colItems = staticReel.length >= 3
-                      ? [
-                          staticReel[idx % staticReel.length],
-                          staticReel[(idx + openCount) % staticReel.length],
-                          staticReel[(idx + openCount * 2) % staticReel.length],
-                        ]
-                      : staticReel.slice(0, 3);
-                    return (
-                      <div key={idx} style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
-                        <div style={{ position: "relative", height: ITEM_V_CONTAINER_H, overflow: "hidden", borderRadius: 8, background: "#13132a" }}>
-                          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to bottom, #13132a, transparent)", zIndex: 2, pointerEvents: "none" }} />
-                          <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to top, #13132a, transparent)", zIndex: 2, pointerEvents: "none" }} />
-                          <div style={{ position: "absolute", top: ITEM_V_STEP - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
-                          <div style={{ position: "absolute", top: ITEM_V_STEP + ITEM_V_HEIGHT - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
-                          <div style={{ display: "flex", flexDirection: "column", gap: ITEM_V_GAP, paddingTop: ITEM_V_STEP }}>
-                            {colItems.map((item, i) => item && <VerticalReelItemBox key={i} item={item} />)}
+                (() => {
+                  const vc = getVConfig(openCount);
+                  return (
+                    <div style={{ display: "flex", gap: 16, justifyContent: "center", padding: "12px 16px" }}>
+                      {Array.from({ length: openCount }).map((_, idx) => {
+                        const colItems = staticReel.length >= 3
+                          ? [
+                              staticReel[idx % staticReel.length],
+                              staticReel[(idx + openCount) % staticReel.length],
+                              staticReel[(idx + openCount * 2) % staticReel.length],
+                            ]
+                          : staticReel.slice(0, 3);
+                        return (
+                          <div key={idx} style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
+                            <div style={{ position: "relative", height: vc.containerH, overflow: "hidden", borderRadius: 8, background: REEL_BG }}>
+                              <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to bottom, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
+                              <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to top, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
+                              <div style={{ position: "absolute", top: vc.step - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
+                              <div style={{ position: "absolute", top: vc.step + vc.itemH - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
+                              <div style={{ display: "flex", flexDirection: "column", gap: vc.gap, paddingTop: vc.step }}>
+                                {colItems.map((item, i) => item && <VerticalReelItemBox key={i} item={item} height={vc.itemH} />)}
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()
                 )
               ) : (
                 /* Animated reels */
                 <>
                   {openCount > 1 ? (
                     /* VERTICAL columns — side by side, each spinning top-to-bottom */
-                    <div style={{ display: "flex", gap: 16, justifyContent: "center", padding: "12px 16px" }}>
-                      {reelItemsPerReel.map((reelItems, idx) => {
-                        const isBonus = bonusReelIndices.has(idx);
-                        const isPurpleBonus = purpleBonusReelIndices.has(idx);
-                        const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : isBonus && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
-                        return (
-                          <div key={idx} style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
-                            {modalMode === "bonus_orb" && isPurpleBonus ? (
-                              <motion.div
-                                key={`orb-purple-${idx}`}
-                                initial={{ opacity: 0, scale: 0.6 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ type: "spring", stiffness: 180, damping: 14 }}
-                                style={{ height: ITEM_V_CONTAINER_H, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(168,85,247,0.18) 0%, transparent 70%)", borderRadius: 8 }}
-                              >
-                                <img src={purpleOrbBaseSrc} alt="Ultra Bonus Orb" style={{ width: 60, height: 60, objectFit: "contain", imageRendering: "pixelated", filter: "hue-rotate(240deg) saturate(1.8) drop-shadow(0 0 18px rgba(168,85,247,0.95))" }} />
-                                <span className="text-xs font-black animate-pulse uppercase" style={{ color: "#c084fc" }}>⚡ Ultra!</span>
-                              </motion.div>
-                            ) : modalMode === "bonus_orb" && isBonus ? (
-                              <motion.div
-                                key={`orb-${idx}`}
-                                initial={{ opacity: 0, scale: 0.6 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ type: "spring", stiffness: 180, damping: 14 }}
-                                style={{ height: ITEM_V_CONTAINER_H, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.12) 0%, transparent 70%)", borderRadius: 8 }}
-                              >
-                                <img src={legendaryOrbSrc} alt="Bonus Orb" style={{ width: 60, height: 60, objectFit: "contain", imageRendering: "pixelated", filter: "drop-shadow(0 0 18px rgba(251,191,36,0.9))" }} />
-                                <span className="text-xs font-black text-yellow-400 animate-pulse uppercase">Bonus!</span>
-                              </motion.div>
-                            ) : (
-                              <div style={{ position: "relative", height: ITEM_V_CONTAINER_H, overflow: "hidden", borderRadius: 8, background: "#13132a" }}>
-                                <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to bottom, #13132a, transparent)", zIndex: 2, pointerEvents: "none" }} />
-                                <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: "linear-gradient(to top, #13132a, transparent)", zIndex: 2, pointerEvents: "none" }} />
-                                {/* Top horizontal line */}
-                                <div style={{ position: "absolute", top: ITEM_V_STEP - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
-                                {/* Bottom horizontal line */}
-                                <div style={{ position: "absolute", top: ITEM_V_STEP + ITEM_V_HEIGHT - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
-                                <div
-                                  ref={(el) => { reelRefs.current[idx] = el; }}
-                                  style={{ display: "flex", flexDirection: "column", gap: ITEM_V_GAP, paddingTop: ITEM_V_STEP }}
-                                >
-                                  {reelItems.map((item, i) => <VerticalReelItemBox key={i} item={item} />)}
-                                </div>
+                    (() => {
+                      const vc = getVConfig(reelItemsPerReel.length || openCount);
+                      return (
+                        <div style={{ display: "flex", gap: 16, justifyContent: "center", padding: "12px 16px" }}>
+                          {reelItemsPerReel.map((reelItems, idx) => {
+                            const isBonus = bonusReelIndices.has(idx);
+                            const isPurpleBonus = purpleBonusReelIndices.has(idx);
+                            const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : isBonus && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
+                            return (
+                              <div key={idx} style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
+                                {modalMode === "bonus_orb" && isPurpleBonus ? (
+                                  <motion.div
+                                    key={`orb-purple-${idx}`}
+                                    initial={{ opacity: 0, scale: 0.6 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                    style={{ height: vc.containerH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(168,85,247,0.18) 0%, transparent 70%)", borderRadius: 8 }}
+                                  >
+                                    <img src={purpleOrbBaseSrc} alt="Ultra Bonus Orb" style={{ width: 60, height: 60, objectFit: "contain", imageRendering: "pixelated", filter: "hue-rotate(240deg) saturate(1.8) drop-shadow(0 0 18px rgba(168,85,247,0.95))" }} />
+                                    <span className="text-xs font-black animate-pulse uppercase" style={{ color: "#c084fc" }}>⚡ Ultra!</span>
+                                  </motion.div>
+                                ) : modalMode === "bonus_orb" && isBonus ? (
+                                  <motion.div
+                                    key={`orb-${idx}`}
+                                    initial={{ opacity: 0, scale: 0.6 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                    style={{ height: vc.containerH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.12) 0%, transparent 70%)", borderRadius: 8 }}
+                                  >
+                                    <img src={legendaryOrbSrc} alt="Bonus Orb" style={{ width: 60, height: 60, objectFit: "contain", imageRendering: "pixelated", filter: "drop-shadow(0 0 18px rgba(251,191,36,0.9))" }} />
+                                    <span className="text-xs font-black text-yellow-400 animate-pulse uppercase">Bonus!</span>
+                                  </motion.div>
+                                ) : (
+                                  <div style={{ position: "relative", height: vc.containerH, overflow: "hidden", borderRadius: 8, background: REEL_BG }}>
+                                    <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to bottom, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
+                                    <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to top, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
+                                    <div style={{ position: "absolute", top: vc.step - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
+                                    <div style={{ position: "absolute", top: vc.step + vc.itemH - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
+                                    <div
+                                      ref={(el) => { reelRefs.current[idx] = el; }}
+                                      style={{ display: "flex", flexDirection: "column", gap: vc.gap, paddingTop: vc.step }}
+                                    >
+                                      {reelItems.map((item, i) => <VerticalReelItemBox key={i} item={item} height={vc.itemH} />)}
+                                    </div>
+                                  </div>
+                                )}
+                                {modalMode === "bonus_spin" && isPurpleBonus && (
+                                  <div className="text-center text-[10px] font-bold animate-pulse mt-1 uppercase" style={{ color: "#c084fc" }}>⚡ Ultra!</div>
+                                )}
+                                {modalMode === "bonus_spin" && isBonus && !isPurpleBonus && (
+                                  <div className="text-center text-[10px] font-bold text-yellow-400 animate-pulse mt-1 uppercase">🔥 Bonus!</div>
+                                )}
                               </div>
-                            )}
-                            {modalMode === "bonus_spin" && isPurpleBonus && (
-                              <div className="text-center text-[10px] font-bold animate-pulse mt-1 uppercase" style={{ color: "#c084fc" }}>⚡ Ultra!</div>
-                            )}
-                            {modalMode === "bonus_spin" && isBonus && !isPurpleBonus && (
-                              <div className="text-center text-[10px] font-bold text-yellow-400 animate-pulse mt-1 uppercase">🔥 Bonus!</div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()
                   ) : (
                     /* HORIZONTAL reel — single case with left/right arrows */
                     <>
@@ -1314,14 +1330,14 @@ export default function Cases() {
                         const isPurpleBonus = purpleBonusReelIndices.has(idx);
                         const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : isBonus && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
                         return (
-                          <div key={idx} style={{ position: "relative", height: 148, overflow: "hidden" }}>
+                          <div key={idx} style={{ position: "relative", height: 168, overflow: "hidden" }}>
                             {modalMode === "bonus_orb" && isPurpleBonus ? (
                               <motion.div
                                 key={`orb-purple-${idx}`}
                                 initial={{ opacity: 0, scale: 0.6 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 transition={{ type: "spring", stiffness: 180, damping: 14 }}
-                                style={{ height: 148, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(168,85,247,0.18) 0%, transparent 70%)", position: "relative", overflow: "hidden" }}
+                                style={{ height: 168, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(168,85,247,0.18) 0%, transparent 70%)", position: "relative", overflow: "hidden" }}
                               >
                                 {["-38px", "38px", "-20px", "20px"].map((x, li) => (
                                   <span key={li} className="lightning-bolt" style={{ position: "absolute", top: `${12 + li * 14}%`, left: `calc(50% + ${x})`, fontSize: li % 2 === 0 ? 20 : 14, animationDelay: `${li * 0.15}s` }}>⚡</span>
@@ -1335,7 +1351,7 @@ export default function Cases() {
                                 initial={{ opacity: 0, scale: 0.6 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 transition={{ type: "spring", stiffness: 180, damping: 14 }}
-                                style={{ height: 148, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.12) 0%, transparent 70%)" }}
+                                style={{ height: 168, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.12) 0%, transparent 70%)" }}
                               >
                                 <img src={legendaryOrbSrc} alt="Bonus Orb" style={{ width: 80, height: 80, objectFit: "contain", imageRendering: "pixelated", filter: "drop-shadow(0 0 20px rgba(251,191,36,0.9)) drop-shadow(0 0 40px rgba(251,191,36,0.5))" }} />
                                 <span className="text-sm font-black tracking-widest text-yellow-400 animate-pulse uppercase">Bonus Round!</span>
@@ -1350,8 +1366,8 @@ export default function Cases() {
                                   <ChevronRight style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
                                 </div>
                                 {/* Fade gradients */}
-                                <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to right, #13132a, transparent)", zIndex: 1, pointerEvents: "none" }} />
-                                <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 120, background: "linear-gradient(to left, #13132a, transparent)", zIndex: 1, pointerEvents: "none" }} />
+                                <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 120, background: `linear-gradient(to right, ${REEL_BG}, transparent)`, zIndex: 1, pointerEvents: "none" }} />
+                                <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 120, background: `linear-gradient(to left, ${REEL_BG}, transparent)`, zIndex: 1, pointerEvents: "none" }} />
                                 {/* Center line */}
                                 <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: lineColor, zIndex: 99, pointerEvents: "none" }} />
                                 {/* Reel strip */}
@@ -1359,7 +1375,7 @@ export default function Cases() {
                                   ref={(el) => { reelRefs.current[idx] = el; }}
                                   style={{ display: "flex", gap: 0, height: "100%", paddingLeft: "calc(50% - 48px)" }}
                                 >
-                                  {reelItems.map((item, i) => <ReelItemBox key={i} item={item} rowHeight={148} />)}
+                                  {reelItems.map((item, i) => <ReelItemBox key={i} item={item} rowHeight={168} />)}
                                 </div>
                               </>
                             )}
