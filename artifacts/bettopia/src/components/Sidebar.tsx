@@ -59,12 +59,27 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   }, [messages]);
 
   const sendMessage = useSendChatMessage();
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => {
+        if (prev <= 1) { clearInterval(timer); return 0; }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim() || !user) return;
+    if (!message.trim() || !user || cooldown > 0) return;
     sendMessage.mutate({ data: { message: message.trim() } }, {
-      onSuccess: () => setMessage(""),
+      onSuccess: () => {
+        setMessage("");
+        setCooldown(5);
+      },
     });
   };
 
@@ -167,8 +182,12 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
                 className="flex-1 bg-input/50"
                 maxLength={200}
               />
-              <Button type="submit" size="icon" disabled={!message.trim() || sendMessage.isPending}>
-                <Send className="h-4 w-4" />
+              <Button type="submit" size="icon" disabled={!message.trim() || sendMessage.isPending || cooldown > 0} className="relative shrink-0">
+                {cooldown > 0 ? (
+                  <span className="text-xs font-bold">{cooldown}</span>
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
               </Button>
             </form>
           ) : (

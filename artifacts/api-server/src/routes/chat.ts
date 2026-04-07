@@ -4,6 +4,8 @@ import { desc, eq, sql } from "drizzle-orm";
 import { requireAuth } from "./auth";
 
 const OWNER_USERNAME = "cylax";
+const COOLDOWN_MS = 5000;
+const lastMessageTime = new Map<number, number>();
 
 const router: IRouter = Router();
 
@@ -56,6 +58,17 @@ router.post("/chat/messages", requireAuth, async (req: any, res) => {
       res.status(400).json({ error: "Message too long" });
       return;
     }
+
+    const now = Date.now();
+    const last = lastMessageTime.get(req.user.id) ?? 0;
+    const elapsed = now - last;
+    if (elapsed < COOLDOWN_MS) {
+      const remaining = Math.ceil((COOLDOWN_MS - elapsed) / 1000);
+      res.status(429).json({ error: `Please wait ${remaining}s before sending another message.`, remaining });
+      return;
+    }
+    lastMessageTime.set(req.user.id, now);
+
     const trimmed = message.trim();
 
     // Owner-only /tip command: /tip @username amount
