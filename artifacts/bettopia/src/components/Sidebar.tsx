@@ -44,7 +44,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   const { user } = useAuth();
   const [message, setMessage] = useState("");
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   const { data: messages = [] } = useGetChatMessages({
     query: {
@@ -80,9 +80,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   }, []);
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   if (!isOpen) return null;
@@ -113,7 +111,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
           </Button>
         </div>
 
-        <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+        <ScrollArea className="flex-1 p-4">
           <div className="space-y-4">
             {messages.length === 0 && (
               <p className="text-xs text-muted-foreground/50 text-center py-4">No messages yet. Say hi!</p>
@@ -155,6 +153,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
                 </div>
               );
             })}
+            <div ref={bottomRef} />
           </div>
         </ScrollArea>
 
