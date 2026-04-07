@@ -121,7 +121,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
 
   return (
     <>
-      <aside className="w-72 border-r border-sidebar-border bg-sidebar flex flex-col h-[100dvh] fixed left-0 top-0 bottom-0 z-40">
+      <aside className="w-full sm:w-72 border-r border-sidebar-border bg-sidebar flex flex-col h-[100dvh] fixed left-0 top-0 bottom-0 z-[60]">
         <div className="p-4 border-b border-sidebar-border flex items-center justify-between">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="font-bold text-lg text-primary">Live Chat</h2>
@@ -191,17 +191,20 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
           </div>
         </ScrollArea>
 
-        <div className="p-4 border-t border-sidebar-border">
+        <div className="p-4 border-t border-sidebar-border" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
           {user ? (
             <form onSubmit={handleSend} className="flex gap-2">
               <Input
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Say something..."
-                className="flex-1 bg-input/50"
+                className="flex-1 bg-input/50 text-base"
                 maxLength={200}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
               />
-              <Button type="submit" size="icon" disabled={!message.trim() || sendMessage.isPending || cooldown > 0} className="relative shrink-0">
+              <Button type="submit" size="icon" disabled={!message.trim() || sendMessage.isPending || cooldown > 0} className="relative shrink-0 h-10 w-10">
                 {cooldown > 0 ? (
                   <span className="text-xs font-bold">{cooldown}</span>
                 ) : (
