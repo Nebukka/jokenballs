@@ -1555,7 +1555,7 @@ export default function Cases() {
                             const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : (isBonus || isNestedCase) && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
                             return (
                               <div key={idx} style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
-                                {modalMode === "bonus_case" && bonusCaseInfo ? (
+                                {modalMode === "bonus_case" && bonusCaseInfo && isNestedCase ? (
                                   <motion.div
                                     key="bonus-case-display"
                                     initial={{ opacity: 0, scale: 0.6 }}
