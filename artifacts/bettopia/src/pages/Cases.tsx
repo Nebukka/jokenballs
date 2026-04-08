@@ -1363,11 +1363,13 @@ export default function Cases() {
               </div>
               <div className="flex-1 overflow-y-auto p-4">
                 <div className="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-9 gap-1.5">
-                  {[...ITEMS_CATALOG].sort((a, b) => catalogSort === "price_desc" ? b.value - a.value : a.value - b.value).map((cat) => (
+                  {[...ITEMS_CATALOG].sort((a, b) => catalogSort === "price_desc" ? b.value - a.value : a.value - b.value).map((cat) => {
+                    const isSelected = draftItems.some((d) => d.catalogItem.id === cat.id);
+                    return (
                     <button
                       key={cat.id}
-                      onClick={() => addDraftItem(cat)}
-                      className="flex flex-col items-center gap-1 p-1.5 rounded-lg border border-border bg-card hover:border-primary/60 hover:bg-primary/10 transition-all group"
+                      onClick={() => isSelected ? removeDraftItem(cat.id) : addDraftItem(cat)}
+                      className={`flex flex-col items-center gap-1 p-1.5 rounded-lg border transition-all group ${isSelected ? "border-primary bg-primary/20 ring-1 ring-primary/40" : "border-border bg-card hover:border-primary/60 hover:bg-primary/10"}`}
                     >
                       <div className="w-full flex items-center justify-center" style={{ height: 36 }}>
                         <img src={cat.imageUrl} alt={cat.name} style={{ width: 32, height: 32, objectFit: "contain", imageRendering: "pixelated" }} />
@@ -1377,7 +1379,8 @@ export default function Cases() {
                         <div className="text-[9px] font-semibold text-muted-foreground flex items-center justify-center gap-0.5">{fmt(cat.value)} <GemIcon size={8} /></div>
                       </div>
                     </button>
-                  ))}
+                  );
+                  })}
                 </div>
               </div>
             </div>
