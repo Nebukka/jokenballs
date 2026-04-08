@@ -42,6 +42,7 @@ import neptunesPendantSrc from "@assets/neptunes_pendant_1775542688441.webp";
 import phoenixFeetSrc from "@assets/phoenix_feet_1775542710878.webp";
 import phoenixMantleSrc from "@assets/p_mantle_1775542738537.webp";
 import phoenixWingsSrc from "@assets/p_wings_1775542766026.webp";
+import dragonOfLegendSrc from "@assets/l_drag_1775619570342.webp";
 
 export interface CatalogItem {
   id: string;
@@ -352,6 +353,13 @@ export const ITEMS_CATALOG: CatalogItem[] = [
     imageUrl: phoenixMantleSrc,
     value: 250,
     color: "#ef6c00",
+  },
+  {
+    id: "dragon_of_legend",
+    name: "Dragon Of Legend",
+    imageUrl: dragonOfLegendSrc,
+    value: 3000,
+    color: "#9c27b0",
   },
 ];
 
