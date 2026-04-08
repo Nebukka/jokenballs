@@ -69,7 +69,7 @@ export function Navbar({ sidebarOpen = true }: NavbarProps) {
       {/* Left — logo */}
       <div className="flex-1 flex items-center">
         <Link href="/" className="text-2xl sm:text-3xl tracking-tight" style={{ fontFamily: "'Chango', cursive" }}>
-          <span className="text-primary" style={{ textShadow: "0 0 8px #a855f7, 0 0 20px #9b59b680" }}>Case</span><span style={{ color: "#f472b6", textShadow: "0 0 8px #f472b6, 0 0 20px #ec489980" }}>Topia</span>
+          <span className="text-primary" style={{ textShadow: "0 0 6px rgba(168,85,247,0.18), 0 0 14px rgba(155,89,182,0.08)" }}>Case</span><span style={{ color: "#f472b6", textShadow: "0 0 6px rgba(244,114,182,0.18), 0 0 14px rgba(236,72,153,0.08)" }}>Topia</span>
         </Link>
       </div>
 
