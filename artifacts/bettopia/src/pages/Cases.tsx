@@ -1226,7 +1226,7 @@ export default function Cases() {
           <div className="flex flex-1 overflow-hidden">
 
             {/* ── Left / Settings panel ── visible always on md+, or when tab=settings on mobile */}
-            <div className={`${createTab === "settings" ? "flex" : "hidden"} md:flex w-full md:w-[420px] flex-shrink-0 md:border-r border-border flex-col overflow-y-auto`}>
+            <div className={`${createTab === "settings" ? "flex" : "hidden"} md:flex w-full md:w-1/2 flex-shrink-0 md:border-r border-border flex-col overflow-y-auto`}>
               <div className="p-4 sm:p-8 space-y-6 flex-1">
 
                 {/* Case Logo */}
@@ -1361,20 +1361,20 @@ export default function Cases() {
                   Price: {catalogSort === "price_desc" ? "High → Low" : "Low → High"}
                 </button>
               </div>
-              <div className="flex-1 overflow-y-auto p-6">
-                <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-9 gap-1.5">
                   {[...ITEMS_CATALOG].sort((a, b) => catalogSort === "price_desc" ? b.value - a.value : a.value - b.value).map((cat) => (
                     <button
                       key={cat.id}
                       onClick={() => addDraftItem(cat)}
-                      className="flex flex-col items-center gap-1.5 p-2 rounded-lg border border-border bg-card hover:border-primary/60 hover:bg-primary/10 transition-all group"
+                      className="flex flex-col items-center gap-1 p-1.5 rounded-lg border border-border bg-card hover:border-primary/60 hover:bg-primary/10 transition-all group"
                     >
-                      <div className="w-full aspect-square flex items-center justify-center">
-                        <img src={cat.imageUrl} alt={cat.name} className="w-full h-full object-contain" style={{ imageRendering: "pixelated" }} />
+                      <div className="w-full flex items-center justify-center" style={{ height: 36 }}>
+                        <img src={cat.imageUrl} alt={cat.name} style={{ width: 32, height: 32, objectFit: "contain", imageRendering: "pixelated" }} />
                       </div>
-                      <div className="w-full text-center space-y-0.5">
-                        <div className="text-[11px] font-bold text-foreground truncate leading-tight">{cat.name}</div>
-                        <div className="text-xs font-semibold text-muted-foreground flex items-center justify-center gap-0.5">{fmt(cat.value)} <GemIcon size={10} /></div>
+                      <div className="w-full text-center space-y-0">
+                        <div className="text-[9px] font-bold text-foreground truncate leading-tight">{cat.name}</div>
+                        <div className="text-[9px] font-semibold text-muted-foreground flex items-center justify-center gap-0.5">{fmt(cat.value)} <GemIcon size={8} /></div>
                       </div>
                     </button>
                   ))}
