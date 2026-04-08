@@ -45,6 +45,7 @@ import phoenixWingsSrc from "@assets/p_wings_1775542766026.webp";
 import dragonOfLegendSrc from "@assets/l_drag_1775619570342.webp";
 import soulforgeWingsSrc from "@assets/soulforge_1775619682749.webp";
 import oceansEternalWakeSrc from "@assets/occean's_eternal_wake_1775619718793.webp";
+import summerArtifactChestSrc from "@assets/summer_artifact_chest_1775619818188.webp";
 
 export interface CatalogItem {
   id: string;
@@ -376,6 +377,13 @@ export const ITEMS_CATALOG: CatalogItem[] = [
     imageUrl: oceansEternalWakeSrc,
     value: 80,
     color: "#00bcd4",
+  },
+  {
+    id: "summer_artifact_chest",
+    name: "Summer Artifact Chest",
+    imageUrl: summerArtifactChestSrc,
+    value: 0.9,
+    color: "#ff7043",
   },
 ];
 
