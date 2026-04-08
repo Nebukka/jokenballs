@@ -49,6 +49,7 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
       return;
     }
     const world = generateWorldName();
+    // Max deposit enforced client-side (bot enforces server-side too)
     setDepositWorld(world);
     setDepositStep("loading");
     setTimeout(() => setDepositStep("ready"), 2200);
@@ -62,6 +63,10 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
     const amt = parseFloat(withdrawAmount);
     if (!amt || amt <= 0) {
       toast({ title: "Enter a valid amount", variant: "destructive" });
+      return;
+    }
+    if (amt > 2000) {
+      toast({ title: "Maximum withdrawal is 2,000 DL at a time", variant: "destructive" });
       return;
     }
     if (user && amt > (user.balance ?? 0)) {
@@ -124,7 +129,7 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
                     You will be given a world name, join it and{" "}
                     <span className="text-primary font-bold">TRADE</span>&nbsp;the bot.
                   </p>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1">Max deposit at once is <span className="font-bold text-white">3,000</span><img src={dlSrc} alt="DL" width={14} height={14} style={{ imageRendering: "pixelated", display: "inline-block" }} /></p>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">Max deposit at once is <span className="font-bold text-white">3,000</span> <img src={dlSrc} alt="DL" width={14} height={14} style={{ imageRendering: "pixelated", display: "inline-block" }} /></p>
                   <Button
                     onClick={handleDeposit}
                     className="w-full bg-primary hover:bg-primary/90 text-white font-bold py-2.5"
@@ -205,6 +210,7 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
                     <span className="mt-0.5 text-primary shrink-0">ℹ</span>
                     The Growtopia bot will deliver your winnings to your GrowID in-game.
                   </p>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">Max withdrawal at once is <span className="font-bold text-white">2,000</span> <img src={dlSrc} alt="DL" width={14} height={14} style={{ imageRendering: "pixelated", display: "inline-block" }} /></p>
                   <Button
                     onClick={handleWithdraw}
                     className="w-full bg-primary hover:bg-primary/90 text-white font-bold py-2.5"
