@@ -84,6 +84,24 @@ router.post("/wallet/withdraw", requireAuth, async (req: any, res) => {
   }
 });
 
+// ── User: poll deposit session status (to get bot GrowID once assigned) ──────
+router.get("/wallet/deposit-status/:id", requireAuth, async (req: any, res) => {
+  try {
+    const [tx] = await db.select()
+      .from(walletTransactionsTable)
+      .where(eq(walletTransactionsTable.id, parseInt(req.params.id)))
+      .limit(1);
+
+    if (!tx || tx.userId !== req.user.id) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    res.json({ status: tx.status, botGrowId: tx.botGrowId, amountDl: tx.amountDl });
+  } catch (err) {
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // ── User: get their wallet transaction history ───────────────────────────────
 router.get("/wallet/history", requireAuth, async (req: any, res) => {
   try {

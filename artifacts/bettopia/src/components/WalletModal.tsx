@@ -1,14 +1,14 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Wallet, Loader2, CheckCircle2, Copy } from "lucide-react";
+import { Wallet, Loader2, CheckCircle2, Copy, Clock } from "lucide-react";
 import { useToast } from "../hooks/use-toast";
 import { useAuth } from "../contexts/AuthContext";
 import dlSrc from "@assets/dl_1775514218033.webp";
 
 type Tab = "deposit" | "withdraw";
-type DepositStep = "form" | "loading" | "ready";
+type DepositStep = "form" | "loading" | "ready" | "waiting_bot" | "bot_ready";
 type WithdrawStep = "form" | "loading" | "done";
 
 interface WalletModalProps {
@@ -24,13 +24,48 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
   const [growId, setGrowId] = useState("");
   const [depositStep, setDepositStep] = useState<DepositStep>("form");
   const [depositWorld, setDepositWorld] = useState("");
+  const [depositTxId, setDepositTxId] = useState<number | null>(null);
+  const [depositBot, setDepositBot] = useState<string | null>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [wGrowId, setWGrowId] = useState("");
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [withdrawStep, setWithdrawStep] = useState<WithdrawStep>("form");
 
-  const resetDeposit = () => { setGrowId(""); setDepositStep("form"); setDepositWorld(""); };
+  const stopPolling = () => {
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+  };
+
+  const resetDeposit = () => {
+    stopPolling();
+    setGrowId(""); setDepositStep("form"); setDepositWorld("");
+    setDepositTxId(null); setDepositBot(null);
+  };
   const resetWithdraw = () => { setWGrowId(""); setWithdrawAmount(""); setWithdrawStep("form"); };
+
+  useEffect(() => () => stopPolling(), []);
+
+  const startPolling = (txId: number) => {
+    stopPolling();
+    pollRef.current = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/wallet/deposit-status/${txId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.status === "completed") {
+          stopPolling();
+          updateUser({ balance: undefined }); // trigger refresh
+          setDepositStep("bot_ready");
+        } else if (data.botGrowId) {
+          setDepositBot(data.botGrowId);
+          setDepositStep("bot_ready");
+          stopPolling();
+        }
+      } catch {}
+    }, 3000);
+  };
 
   const handleTabChange = (t: Tab) => {
     setTab(t);
@@ -53,7 +88,9 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed");
       setDepositWorld(data.worldName);
-      setDepositStep("ready");
+      setDepositTxId(data.transactionId);
+      setDepositStep("waiting_bot");
+      startPolling(data.transactionId);
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
       setDepositStep("form");
@@ -165,11 +202,37 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
                 </div>
               )}
 
-              {depositStep === "ready" && (
+              {depositStep === "waiting_bot" && (
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-xs text-muted-foreground font-semibold mb-1.5 block">Your deposit world</label>
+                    <div className="flex gap-2">
+                      <div className="flex-1 bg-[#12122a] border border-border rounded-md px-3 py-2 font-mono font-bold text-primary text-sm tracking-widest">
+                        {depositWorld}
+                      </div>
+                      <Button variant="outline" size="icon" onClick={copyWorld} className="shrink-0 border-border">
+                        <Copy className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-2">
+                    <Clock className="w-4 h-4 text-yellow-400 animate-pulse shrink-0" />
+                    <span className="text-yellow-400 text-sm font-semibold">Waiting for bot to join world…</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Go to <span className="font-bold text-primary">{depositWorld}</span> in Growtopia and wait — a bot will join shortly. Once it appears, trade it your items.
+                  </p>
+                  <Button variant="outline" onClick={resetDeposit} className="w-full border-border text-muted-foreground">
+                    Cancel
+                  </Button>
+                </div>
+              )}
+
+              {depositStep === "bot_ready" && (
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 bg-green-500/10 border border-green-500/30 rounded-lg px-3 py-2">
                     <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0" />
-                    <span className="text-green-400 text-sm font-semibold">World is ready!</span>
+                    <span className="text-green-400 text-sm font-semibold">Bot is in the world!</span>
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground font-semibold mb-1.5 block">Your deposit world</label>
@@ -182,8 +245,14 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
                       </Button>
                     </div>
                   </div>
+                  {depositBot && (
+                    <div className="bg-[#12122a] border border-border rounded-md px-3 py-2 text-sm">
+                      <span className="text-muted-foreground">Trade with: </span>
+                      <span className="font-bold text-white">{depositBot}</span>
+                    </div>
+                  )}
                   <p className="text-xs text-muted-foreground">
-                    Go to <span className="font-bold text-primary">{depositWorld}</span> in Growtopia, then <span className="font-bold text-white">TRADE</span> the bot your items. Your balance will be updated automatically once the bot confirms.
+                    Go to <span className="font-bold text-primary">{depositWorld}</span>, find <span className="font-bold text-white">{depositBot ?? "the bot"}</span>, and <span className="font-bold text-white">TRADE</span> it your items. Your balance will be credited automatically.
                   </p>
                   <Button variant="outline" onClick={resetDeposit} className="w-full border-border text-muted-foreground">
                     Start New Deposit

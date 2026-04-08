@@ -29,6 +29,42 @@ function requireBotSecret(req: any, res: any, next: any) {
   next();
 }
 
+// ── Bot: claim a deposit session (assigns this bot's GrowID to the world) ────
+// Body: { worldName: string, botGrowId: string }
+// Call this as soon as the bot enters the world and is ready to trade.
+router.post("/bot/claim-deposit", requireBotSecret, async (req: any, res) => {
+  try {
+    const { worldName, botGrowId } = req.body ?? {};
+    if (!worldName || !botGrowId) {
+      res.status(400).json({ error: "worldName and botGrowId required" });
+      return;
+    }
+
+    const [tx] = await db.select()
+      .from(walletTransactionsTable)
+      .where(eq(walletTransactionsTable.worldName, worldName))
+      .limit(1);
+
+    if (!tx) {
+      res.status(404).json({ error: "No deposit session found for this world" });
+      return;
+    }
+    if (tx.status !== "pending") {
+      res.status(409).json({ error: "Deposit already processed" });
+      return;
+    }
+
+    await db.update(walletTransactionsTable)
+      .set({ botGrowId })
+      .where(eq(walletTransactionsTable.id, tx.id));
+
+    res.json({ ok: true, transactionId: tx.id });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // ── Bot: confirm deposit received ────────────────────────────────────────────
 // Body: { worldName: string, amountDl: number }
 // The bot calls this after a player trades items at the deposit world.

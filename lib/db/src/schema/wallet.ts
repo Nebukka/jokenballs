@@ -8,6 +8,7 @@ export const walletTransactionsTable = pgTable("wallet_transactions", {
   amountDl: real("amount_dl").notNull(),
   status: text("status").notNull().default("pending"), // "pending" | "completed" | "failed"
   worldName: text("world_name"),
+  botGrowId: text("bot_grow_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   completedAt: timestamp("completed_at"),
 });
