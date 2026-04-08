@@ -5,3 +5,4 @@ export * from "./games";
 export * from "./chat";
 export * from "./notifications";
 export * from "./wallet";
+export * from "./tierClaims";
