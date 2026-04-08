@@ -55,6 +55,7 @@ import superFireworkSrc from "@assets/super_firework_1775620023666.webp";
 import superSummerSurpriseSrc from "@assets/super_summer_surprise_1775620035680.webp";
 import growmojiFireworksSrc from "@assets/growmoji_fireworks_1775620050288.webp";
 import atomicFireballSrc from "@assets/atomic_firebal_1775620063492.webp";
+import barbecueGrillSrc from "@assets/barbecue_grill_1775620074952.webp";
 
 export interface CatalogItem {
   id: string;
@@ -456,6 +457,13 @@ export const ITEMS_CATALOG: CatalogItem[] = [
     imageUrl: atomicFireballSrc,
     value: 0.7,
     color: "#ff3d00",
+  },
+  {
+    id: "barbecue_grill",
+    name: "Barbecue Grill",
+    imageUrl: barbecueGrillSrc,
+    value: 1.8,
+    color: "#424242",
   },
 ];
 
