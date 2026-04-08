@@ -229,7 +229,7 @@ router.post("/daily/claim-monthly", requireAuth, async (req: any, res) => {
     const amount = parseFloat((monthlyLoss * pct / 100).toFixed(2));
 
     if (amount <= 0) {
-      res.status(400).json({ error: "No rakeback available (minimum 100 DL loss required)" });
+      res.status(400).json({ error: "No rakeback available (no losses this month)" });
       return;
     }
 

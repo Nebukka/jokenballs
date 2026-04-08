@@ -50,14 +50,7 @@ function fmtWagered(v: number): string {
   return String(Math.floor(v));
 }
 
-const RAKEBACK_COLORS: Record<string, string> = {
-  "No Rakeback": "#6b7280",
-  "Bronze":      "#cd7f32",
-  "Silver":      "#a8a9ad",
-  "Gold":        "#fbbf24",
-  "Platinum":    "#60a5fa",
-  "Diamond":     "#c084fc",
-};
+const RAKEBACK_COLOR = "#a78bfa";
 
 // ─── Tier Case Card ────────────────────────────────────────────────────────────
 // Sparkle positions around the chest (relative to center of the image area)

@@ -72,27 +72,13 @@ export function getUnlockedTiers(level: number): TierInfo[] {
 }
 
 // ── Monthly Rakeback ─────────────────────────────────────────────────────────
-export const RAKEBACK_TIERS = [
-  { minLoss: 0,       maxLoss: 100,     percent: 0,  label: "No Rakeback"   },
-  { minLoss: 100,     maxLoss: 1000,    percent: 5,  label: "Bronze"        },
-  { minLoss: 1000,    maxLoss: 5000,    percent: 8,  label: "Silver"        },
-  { minLoss: 5000,    maxLoss: 25000,   percent: 12, label: "Gold"          },
-  { minLoss: 25000,   maxLoss: 100000,  percent: 15, label: "Platinum"      },
-  { minLoss: 100000,  maxLoss: Infinity, percent: 20, label: "Diamond"      },
-];
-
+// Flat 10% of monthly losses, minimum 1 DL loss to qualify.
 export function getRakebackPercent(totalLoss: number): number {
-  for (let i = RAKEBACK_TIERS.length - 1; i >= 0; i--) {
-    if (totalLoss >= RAKEBACK_TIERS[i].minLoss) return RAKEBACK_TIERS[i].percent;
-  }
-  return 0;
+  return totalLoss >= 1 ? 10 : 0;
 }
 
 export function getRakebackLabel(totalLoss: number): string {
-  for (let i = RAKEBACK_TIERS.length - 1; i >= 0; i--) {
-    if (totalLoss >= RAKEBACK_TIERS[i].minLoss) return RAKEBACK_TIERS[i].label;
-  }
-  return "No Rakeback";
+  return totalLoss >= 1 ? "10% Rakeback" : "No Rakeback";
 }
 
 export function canClaimMonthlyRakeback(lastClaim: Date | null): boolean {
