@@ -64,9 +64,22 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
   const formatBalance = useCallback((dl: number) => {
     const v = dl * DISPLAY_PER_DL[currency];
-    if (currency === "wl")  return Math.floor(v).toLocaleString();
-    if (currency === "bgl") return parseFloat(v.toFixed(2)).toLocaleString();
-    // DL: keep up to 2 decimal places if fractional
+    if (v === 0) return "0";
+
+    if (currency === "wl") {
+      // WL values are usually whole numbers; show 1 dp for sub-1 values
+      return v >= 1 ? Math.round(v).toLocaleString() : parseFloat(v.toFixed(1)).toLocaleString();
+    }
+
+    if (currency === "bgl") {
+      if (v >= 1) return v.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      // For sub-1 BGL values (e.g. 0.001), toLocaleString rounds to 0 — use toFixed with enough precision
+      const decimals = Math.ceil(-Math.log10(Math.abs(v))) + 1;
+      // Trim trailing zeros but keep at least the significant digits
+      return v.toFixed(decimals).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+    }
+
+    // DL: up to 2 decimal places
     return parseFloat(v.toFixed(2)).toLocaleString();
   }, [currency]);
 
