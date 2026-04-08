@@ -53,6 +53,7 @@ import phoenixSwordSrc from "@assets/p_sword_1775619879406.webp";
 import summerSurpriseSrc from "@assets/summer_surprise_1775620006977.webp";
 import superFireworkSrc from "@assets/super_firework_1775620023666.webp";
 import superSummerSurpriseSrc from "@assets/super_summer_surprise_1775620035680.webp";
+import growmojiFireworksSrc from "@assets/growmoji_fireworks_1775620050288.webp";
 
 export interface CatalogItem {
   id: string;
@@ -440,6 +441,13 @@ export const ITEMS_CATALOG: CatalogItem[] = [
     imageUrl: superSummerSurpriseSrc,
     value: 3.5,
     color: "#f9a825",
+  },
+  {
+    id: "growmoji_fireworks",
+    name: "Growmoji Fireworks",
+    imageUrl: growmojiFireworksSrc,
+    value: 0.3,
+    color: "#e53935",
   },
 ];
 
