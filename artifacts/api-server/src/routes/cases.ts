@@ -102,37 +102,48 @@ router.post("/cases/:id/open", requireAuth, async (req: any, res) => {
     }
 
     const items = c.items as CaseItem[];
-    const wonItems: CaseItem[] = [];
-    let newBalance = 0;
+    // Roll all items before entering the transaction (CPU only, no DB)
+    const wonItems: CaseItem[] = Array.from({ length: count }, () => rollItem(items, caseId));
+    const totalCost = c.price * count;
+    const totalWinnings = wonItems.reduce((s, i) => s + i.value, 0);
 
-    for (let i = 0; i < count; i++) {
-      const wonItem = rollItem(items, caseId);
-      const [updated] = await db.update(usersTable).set({
-        balance: sql`${usersTable.balance} - ${c.price} + ${wonItem.value}`,
-        totalWagered: sql`${usersTable.totalWagered} + ${c.price}`,
-      }).where(eq(usersTable.id, req.user.id)).returning({ balance: usersTable.balance });
-      newBalance = updated.balance;
-      wonItems.push(wonItem);
+    // Single transaction: one balance update + batch inserts
+    const result = await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(usersTable)
+        .set({
+          balance: sql`${usersTable.balance} - ${totalCost} + ${totalWinnings}`,
+          totalWagered: sql`${usersTable.totalWagered} + ${totalCost}`,
+        })
+        .where(eq(usersTable.id, req.user.id))
+        .returning({ balance: usersTable.balance });
 
-      await db.insert(caseOpeningsTable).values({
-        userId: req.user.id,
-        caseId,
-        itemId: wonItem.id,
-        itemName: wonItem.name,
-        itemValue: wonItem.value,
-        itemRarity: wonItem.rarity,
-      });
-      await db.insert(gameBetsTable).values({
-        userId: req.user.id,
-        username: req.user.username,
-        game: "cases",
-        amount: c.price,
-        profit: wonItem.value - c.price,
-        detail: `Won ${wonItem.name} from ${c.name}`,
-      });
-    }
+      await tx.insert(caseOpeningsTable).values(
+        wonItems.map((wonItem) => ({
+          userId: req.user.id,
+          caseId,
+          itemId: wonItem.id,
+          itemName: wonItem.name,
+          itemValue: wonItem.value,
+          itemRarity: wonItem.rarity,
+        }))
+      );
 
-    res.json({ items: wonItems, newBalance });
+      await tx.insert(gameBetsTable).values(
+        wonItems.map((wonItem) => ({
+          userId: req.user.id,
+          username: req.user.username,
+          game: "cases",
+          amount: c.price,
+          profit: wonItem.value - c.price,
+          detail: `Won ${wonItem.name} from ${c.name}`,
+        }))
+      );
+
+      return updated.balance;
+    });
+
+    res.json({ items: wonItems, newBalance: result });
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
