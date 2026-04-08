@@ -225,21 +225,23 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
                 <div key={msg.id} className="text-lg">
                   <div className="flex items-start gap-2">
                     <button
-                      className="w-7 h-7 rounded-full overflow-hidden border border-border/50 flex-shrink-0 mt-0.5 cursor-pointer hover:ring-2 hover:ring-primary/50 transition-all"
+                      className="relative w-7 h-7 rounded-full overflow-visible flex-shrink-0 mt-0.5 cursor-pointer hover:ring-2 hover:ring-primary/50 transition-all"
                       onClick={() => setProfileUserId(uid)}
                       title={`View ${msg.username}'s profile`}
                     >
-                      <UserAvatar avatar={(msg as any).avatar} size={28} />
+                      <div className="w-7 h-7 rounded-full overflow-hidden border border-border/50">
+                        <UserAvatar avatar={(msg as any).avatar} size={28} />
+                      </div>
+                      <span
+                        className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full text-[7px] font-black flex items-center justify-center border border-background"
+                        style={{ background: "#a78bfa", color: "#fff" }}
+                      >
+                        {(msg as any).level ?? 1}
+                      </span>
                     </button>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1 mb-0.5">
                         <span className="font-bold flex items-center gap-1.5 min-w-0">
-                          <span
-                            className="w-4 h-4 rounded-full text-[8px] font-black flex items-center justify-center flex-shrink-0 border border-background/60"
-                            style={{ background: "#a78bfa", color: "#fff" }}
-                          >
-                            {(msg as any).level ?? 1}
-                          </span>
                           <button
                             className="truncate text-foreground/90 hover:text-primary transition-colors cursor-pointer"
                             onClick={() => setProfileUserId(uid)}
