@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, Package, Crown, Eye, Bot, Loader2, LogOut, Volume2, VolumeX, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, Package, Crown, Eye, Bot, Loader2, LogOut, Volume2, VolumeX } from "lucide-react";
 import { GemIcon } from "./GemIcon";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
@@ -72,24 +72,21 @@ const RARITY_COLOR: Record<string, string> = {
   divine:    "#FFFFFF",
 };
 
-// Reel matches the sidebar background — same as Cases.tsx
-const REEL_BG = "hsl(var(--sidebar))";
-const REEL_H  = 168;            // exactly as Cases.tsx
-const ITEM_COUNT = 60;          // total items in strip
-const WINNING_IDX = 45;         // result lands here
+// Reel matches Cases.tsx exactly
+const REEL_BG     = "hsl(var(--sidebar))";
+const REEL_H      = 168;   // container height
+const ITEM_H      = 144;   // same as getVConfig() in Cases.tsx
+const ITEM_GAP    = 6;
+const STEP        = ITEM_H + ITEM_GAP;              // 150px per item
+const PADDING_TOP = Math.round((REEL_H - ITEM_H) / 2); // 12px
+const ITEM_COUNT  = 60;
+const WINNING_IDX = 45;
+const LINE_COLOR  = "#a78bfa";
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function getNumTeams(gameMode: string): number {
   return ({ "1v1": 2, "1v1v1": 3, "2v2": 2, "2v2v2": 3, "3v3": 2 } as any)[gameMode] ?? 2;
-}
-
-// Item width scales down as more players need to fit
-function getItemW(maxPlayers: number): number {
-  if (maxPlayers <= 2) return 96;
-  if (maxPlayers <= 3) return 80;
-  if (maxPlayers <= 4) return 68;
-  return 56;
 }
 
 function buildStrip(caseItems: BattleItem[], result: BattleItem): BattleItem[] {
@@ -102,13 +99,13 @@ function buildStrip(caseItems: BattleItem[], result: BattleItem): BattleItem[] {
   return strip;
 }
 
-// ─── Value formatting ─────────────────────────────────────────────────────────
+// ─── Currency display ─────────────────────────────────────────────────────────
 
 function ValDisplay({ value, size = 11 }: { value: number; size?: number }) {
   let n: number, unit: string;
-  if (value >= 100)      { n = +(value / 100).toFixed(2); unit = "BGL"; }
-  else if (value >= 1)   { n = +value.toFixed(2);          unit = "DL";  }
-  else                   { n = Math.round(value * 100);    unit = "WL";  }
+  if (value >= 100)    { n = +(value / 100).toFixed(2); unit = "BGL"; }
+  else if (value >= 1) { n = +value.toFixed(2);          unit = "DL";  }
+  else                 { n = Math.round(value * 100);    unit = "WL";  }
   return (
     <span className="flex items-center gap-0.5 font-bold tabular-nums">
       {n.toLocaleString()}
@@ -119,7 +116,7 @@ function ValDisplay({ value, size = 11 }: { value: number; size?: number }) {
   );
 }
 
-// ─── Audio (exact copy from Cases.tsx) ───────────────────────────────────────
+// ─── Audio — exact copy from Cases.tsx ───────────────────────────────────────
 
 function createAudioCtx(): AudioContext | null {
   try { return new (window.AudioContext || (window as any).webkitAudioContext)(); } catch { return null; }
@@ -186,39 +183,74 @@ function playWinSound(ctx: AudioContext, muted: boolean) {
   });
 }
 
-// ─── Horizontal Reel — exact Cases.tsx style ─────────────────────────────────
+// ─── Vertical Reel Item — exact clone of VerticalReelItemBox from Cases.tsx ──
 
-interface HorizReelProps {
+function VertReelItem({ item }: { item: BattleItem }) {
+  const hex = RARITY_COLOR[item.rarity] ?? "#888";
+  const imgSz = 60; // same visual weight as "md" size in Cases
+  return (
+    <div className="flex-shrink-0" style={{ height: ITEM_H, width: "100%", position: "relative" }}>
+      {/* Top separator */}
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1, background: "rgba(255,255,255,0.10)", zIndex: 2 }} />
+      {/* Card — left/right 3px rarity border, grey bg — EXACTLY as Cases.tsx */}
+      <div
+        className="flex items-center justify-center"
+        style={{
+          height: "100%",
+          width: "100%",
+          background: "rgba(255,255,255,0.04)",
+          borderLeft: `3px solid ${hex}`,
+          borderRight: `3px solid ${hex}`,
+        }}
+      >
+        <div style={{ filter: `drop-shadow(0 0 8px ${hex}bb)` }}>
+          {item.imageUrl ? (
+            <img src={item.imageUrl} alt={item.name}
+              style={{ width: imgSz, height: imgSz, objectFit: "contain", imageRendering: "pixelated" }} />
+          ) : (
+            <div style={{ width: imgSz * 0.6, height: imgSz * 0.6, backgroundColor: hex, borderRadius: 4 }} />
+          )}
+        </div>
+      </div>
+      {/* Bottom separator */}
+      <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 1, background: "rgba(255,255,255,0.10)", zIndex: 2 }} />
+    </div>
+  );
+}
+
+// ─── Vertical Reel — EXACTLY matches Cases.tsx vertical reel ─────────────────
+
+interface VertReelProps {
   caseItems: BattleItem[];
   result: BattleItem;
   spin: boolean;
-  won: boolean;
-  itemW: number;
   audioCtx: AudioContext | null;
   mutedRef: React.MutableRefObject<boolean>;
 }
 
-function HorizReel({ caseItems, result, spin, won, itemW, audioCtx, mutedRef }: HorizReelProps) {
+function VertReel({ caseItems, result, spin, audioCtx, mutedRef }: VertReelProps) {
   const strip = useMemo(() => buildStrip(caseItems, result), []);
   const stripRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number>(0);
   const lastTickIdx = useRef(-1);
 
-  // Start spin
+  // Start spin — translateY, same as Cases.tsx isVertical branch
   useEffect(() => {
     if (!spin || !stripRef.current) return;
     lastTickIdx.current = -1;
-    const randomOffset = Math.floor(Math.random() * 40) - 20;
+    const randomOffset = Math.floor(Math.random() * 60) - 30;
+    const target = WINNING_IDX * STEP + randomOffset;
     stripRef.current.style.transition = `transform 2200ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
-    stripRef.current.style.transform = `translateX(-${WINNING_IDX * itemW + randomOffset}px)`;
-    // Tick monitor
+    stripRef.current.style.transform = `translateY(-${target}px)`;
+
+    // Tick monitor — reads vals[5] for translateY (matrix col f)
     const el = stripRef.current;
     const loop = () => {
       const mat = window.getComputedStyle(el).transform;
       if (mat && mat !== "none") {
         const vals = mat.match(/matrix.*\((.+)\)/)?.[1].split(",");
-        const rawX = vals ? parseFloat(vals[4] ?? "0") : 0;
-        const idx = Math.floor(Math.abs(rawX) / itemW);
+        const rawY = vals ? parseFloat(vals[5] ?? "0") : 0;
+        const idx = Math.floor(Math.abs(rawY) / STEP);
         if (idx !== lastTickIdx.current && idx > 0 && audioCtx) {
           lastTickIdx.current = idx;
           playTick(audioCtx, mutedRef.current);
@@ -230,65 +262,36 @@ function HorizReel({ caseItems, result, spin, won, itemW, audioCtx, mutedRef }: 
     return () => cancelAnimationFrame(rafRef.current);
   }, [spin]);
 
-  // Stop spin — snap to exact center and play click
+  // Stop — snap to exact center, play click
   useEffect(() => {
     if (spin || !stripRef.current) return;
     cancelAnimationFrame(rafRef.current);
-    // Only snap if strip has been animated (has a transform)
     if (stripRef.current.style.transform) {
       stripRef.current.style.transition = `transform 300ms cubic-bezier(0.25, 0, 0, 1)`;
-      stripRef.current.style.transform = `translateX(-${WINNING_IDX * itemW}px)`;
+      stripRef.current.style.transform = `translateY(-${WINNING_IDX * STEP}px)`;
     }
     if (audioCtx) playStopClick(audioCtx, mutedRef.current);
   }, [spin]);
 
-  const lineColor = "#a78bfa"; // purple selector line — same as Cases.tsx
-
   return (
-    <div style={{ position: "relative", height: REEL_H, overflow: "hidden", background: REEL_BG, width: "100%" }}>
-      {/* Left gradient */}
-      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 80, background: `linear-gradient(to right, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
-      {/* Right gradient */}
-      <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 80, background: `linear-gradient(to left, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
-      {/* Center selector line */}
-      <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: lineColor, zIndex: 99, boxShadow: `0 0 10px ${lineColor}88` }} />
-      {/* Chevron hints */}
-      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 32, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10, pointerEvents: "none" }}>
-        <ChevronLeft style={{ color: "rgba(255,255,255,0.18)", width: 16, height: 16 }} />
-      </div>
-      <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 32, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10, pointerEvents: "none" }}>
-        <ChevronRight style={{ color: "rgba(255,255,255,0.18)", width: 16, height: 16 }} />
-      </div>
-      {/* Strip — paddingLeft centres item 0 at viewport centre initially */}
+    // Container — matches Cases.tsx vertical reel exactly
+    <div style={{ position: "relative", height: REEL_H, overflow: "hidden", borderRadius: 8, background: REEL_BG, width: "100%" }}>
+      {/* Top gradient — same 60px as Cases.tsx */}
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to bottom, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
+      {/* Bottom gradient */}
+      <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to top, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
+      {/* Top selector line — at paddingTop - 1 = 11 */}
+      <div style={{ position: "absolute", top: PADDING_TOP - 1, left: 0, right: 0, height: 2, backgroundColor: LINE_COLOR, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${LINE_COLOR}88` }} />
+      {/* Bottom selector line — at paddingTop + itemH - 1 = 155 */}
+      <div style={{ position: "absolute", top: PADDING_TOP + ITEM_H - 1, left: 0, right: 0, height: 2, backgroundColor: LINE_COLOR, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${LINE_COLOR}88` }} />
+      {/* Middle selector line — at paddingTop + itemH/2 - 1 = 83 (zIndex 99, on top) */}
+      <div style={{ position: "absolute", top: PADDING_TOP + Math.round(ITEM_H / 2) - 1, left: 0, right: 0, height: 2, backgroundColor: LINE_COLOR, zIndex: 99, pointerEvents: "none", boxShadow: `0 0 8px ${LINE_COLOR}88` }} />
+      {/* Strip — flex column, paddingTop 12 centres item 0 in 168px container */}
       <div
         ref={stripRef}
-        style={{ display: "flex", gap: 0, height: "100%", paddingLeft: `calc(50% - ${itemW / 2}px)`, willChange: "transform" }}
+        style={{ display: "flex", flexDirection: "column", gap: ITEM_GAP, paddingTop: PADDING_TOP, willChange: "transform" }}
       >
-        {strip.map((item, i) => {
-          const c = RARITY_COLOR[item.rarity] ?? "#888";
-          const isResult = i === WINNING_IDX;
-          const imgSz = Math.round(itemW * 0.60);
-          return (
-            <div
-              key={i}
-              className="flex-shrink-0 flex flex-col items-center justify-center relative"
-              style={{ width: itemW, height: REEL_H, borderRight: "1px solid rgba(255,255,255,0.05)" }}
-            >
-              {isResult && won && (
-                <div style={{ position: "absolute", inset: 0, background: `${c}22`, pointerEvents: "none" }} />
-              )}
-              <div className="flex-1 w-full flex items-center justify-center" style={{ filter: `drop-shadow(0 0 8px ${c}99)` }}>
-                {item.imageUrl ? (
-                  <img src={item.imageUrl} alt={item.name} style={{ width: imgSz, height: imgSz, objectFit: "contain", imageRendering: "pixelated" }} />
-                ) : (
-                  <div className="rounded" style={{ width: imgSz * 0.7, height: imgSz * 0.7, backgroundColor: c }} />
-                )}
-              </div>
-              {/* Rarity bottom bar */}
-              <div style={{ height: 3, width: "100%", backgroundColor: c, opacity: 0.85, flexShrink: 0 }} />
-            </div>
-          );
-        })}
+        {strip.map((item, i) => <VertReelItem key={i} item={item} />)}
       </div>
     </div>
   );
@@ -305,13 +308,12 @@ interface PlayerColProps {
   isWinner: boolean;
   isLoser: boolean;
   showWinner: boolean;
-  itemW: number;
   round: number;
   audioCtx: AudioContext | null;
   mutedRef: React.MutableRefObject<boolean>;
 }
 
-function PlayerColumn({ player, caseItems, currentRoundResult, revealedItems, spinning, isWinner, isLoser, showWinner, itemW, round, audioCtx, mutedRef }: PlayerColProps) {
+function PlayerColumn({ player, caseItems, currentRoundResult, revealedItems, spinning, isWinner, isLoser, showWinner, round, audioCtx, mutedRef }: PlayerColProps) {
   const tc = TEAM_COLORS[player.teamIndex] ?? TEAM_COLORS[0];
   const rc = currentRoundResult ? (RARITY_COLOR[currentRoundResult.rarity] ?? "#888") : undefined;
 
@@ -321,8 +323,8 @@ function PlayerColumn({ player, caseItems, currentRoundResult, revealedItems, sp
         showWinner && isLoser ? "opacity-30" : ""
       }`}
     >
-      {/* ── Name + total value ── */}
-      <div className={`flex items-center justify-between gap-1 px-2 py-1 border-b border-border/10 flex-shrink-0 ${showWinner && isWinner ? tc.bg : ""}`}>
+      {/* Player name + total */}
+      <div className={`flex items-center justify-between gap-1 px-2 py-1.5 border-b border-border/10 flex-shrink-0 ${showWinner && isWinner ? tc.bg : ""}`}>
         <div className="flex items-center gap-1.5 min-w-0">
           <div className={`w-5 h-5 rounded-full border-2 ${tc.border} ${tc.bg} flex items-center justify-center font-black text-[10px] flex-shrink-0 ${tc.text}`}>
             {player.username.charAt(0).toUpperCase()}
@@ -331,46 +333,39 @@ function PlayerColumn({ player, caseItems, currentRoundResult, revealedItems, sp
           {showWinner && isWinner && <Crown className="w-3 h-3 text-yellow-400 fill-yellow-400 flex-shrink-0" />}
           {player.isBot && <Bot className="w-2.5 h-2.5 text-muted-foreground/40 flex-shrink-0" />}
         </div>
-        <span className={`text-[10px] flex-shrink-0 ${tc.text}`}>
-          <ValDisplay value={player.totalValue} size={9} />
-        </span>
+        <span className="text-[10px] flex-shrink-0 text-muted-foreground"><ValDisplay value={player.totalValue} size={9} /></span>
       </div>
 
-      {/* ── Reel ── */}
+      {/* Reel — REEL_H (168px) tall, matches Cases.tsx vertical reel */}
       <div
-        className={`flex-shrink-0 transition-all duration-500 ${showWinner && isWinner ? `ring-2 ring-inset ${tc.border} ${tc.glow}` : ""}`}
-        style={{ height: REEL_H }}
+        className={`flex-shrink-0 px-2 py-2 transition-all duration-500 ${showWinner && isWinner ? `ring-2 ring-inset ${tc.border} ${tc.glow}` : ""}`}
+        style={{ background: REEL_BG }}
       >
         {currentRoundResult ? (
-          <HorizReel
+          <VertReel
             key={round}
             caseItems={caseItems}
             result={currentRoundResult}
             spin={spinning}
-            won={isWinner}
-            itemW={itemW}
             audioCtx={audioCtx}
             mutedRef={mutedRef}
           />
         ) : (
-          <div
-            className="w-full h-full flex items-center justify-center text-muted-foreground/20"
-            style={{ background: REEL_BG }}
-          >
+          <div className="w-full flex items-center justify-center text-muted-foreground/20" style={{ height: REEL_H, borderRadius: 8, background: "rgba(255,255,255,0.03)" }}>
             <Package className="w-8 h-8" />
           </div>
         )}
       </div>
 
-      {/* ── Item pulled this round (shown below reel after landing) ── */}
+      {/* Item just pulled — shown below reel after landing */}
       {!spinning && currentRoundResult && (
-        <div className="flex-shrink-0 flex flex-col items-center py-1 border-b border-border/10">
-          <div className="text-[10px] font-bold truncate px-2 text-center" style={{ color: rc }}>{currentRoundResult.name}</div>
-          <div className="text-[10px] text-muted-foreground"><ValDisplay value={currentRoundResult.value} size={9} /></div>
+        <div className="flex-shrink-0 flex flex-col items-center py-1 border-b border-border/10 bg-background/30">
+          <div className="text-[10px] font-bold truncate px-2 text-center leading-tight" style={{ color: rc }}>{currentRoundResult.name}</div>
+          <div className="text-[10px] text-muted-foreground/70"><ValDisplay value={currentRoundResult.value} size={9} /></div>
         </div>
       )}
 
-      {/* ── Item history ── */}
+      {/* Item history */}
       <div className="flex-1 overflow-y-auto min-h-0">
         {revealedItems.length === 0 ? (
           <div className="text-[10px] text-muted-foreground/20 text-center py-3">—</div>
@@ -384,8 +379,8 @@ function PlayerColumn({ player, caseItems, currentRoundResult, revealedItems, sp
                 className="flex items-center gap-1.5 border-b border-border/10 px-2 py-1 hover:bg-white/[0.03]"
               >
                 <div
-                  className="w-7 h-7 flex-shrink-0 rounded-md flex items-center justify-center border"
-                  style={{ backgroundColor: c + "22", borderColor: c + "44" }}
+                  className="w-7 h-7 flex-shrink-0 rounded-md flex items-center justify-center"
+                  style={{ background: `${c}22`, borderLeft: `3px solid ${c}`, borderRight: `3px solid ${c}` }}
                 >
                   {item.imageUrl
                     ? <img src={item.imageUrl} alt={item.name} style={{ width: 18, height: 18, objectFit: "contain", imageRendering: "pixelated" }} />
@@ -407,8 +402,8 @@ function PlayerColumn({ player, caseItems, currentRoundResult, revealedItems, sp
 
 // ─── Lobby Slot ───────────────────────────────────────────────────────────────
 
-function LobbySlot({ player, slotIndex, teamIndex, isCreator, addingBot, onAddBot }: {
-  player?: BattlePlayer; slotIndex: number; teamIndex: number;
+function LobbySlot({ player, teamIndex, isCreator, addingBot, onAddBot }: {
+  player?: BattlePlayer; teamIndex: number;
   isCreator: boolean; addingBot: boolean; onAddBot: () => void;
 }) {
   const tc = TEAM_COLORS[teamIndex] ?? TEAM_COLORS[0];
@@ -586,7 +581,7 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
     finally { setLeaving(false); setLeaveConfirm(false); }
   }, [onLeave, leaving, liveBattle.id, onClose]);
 
-  // ── Derived ───────────────────────────────────────────────────────────────
+  // ── Derived ──────────────────────────────────────────────────────────────
 
   const battle = animBattle ?? liveBattle;
   const players = battle.players;
@@ -597,8 +592,6 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
   const battleType = liveBattle.battleType ?? (liveBattle.isShared ? "shared" : "normal");
   const maxPlayers = liveBattle.maxPlayers;
   const numTeams = getNumTeams(gameMode);
-  const itemW = getItemW(maxPlayers);
-
   const currentRoundData = rounds[currentRound] ?? null;
   const tiebreakerRoundData = rounds[rounds.length - 1] ?? null;
   const caseForRound = animBattle?.cases?.[currentRound] ?? animBattle?.cases?.[0];
@@ -611,7 +604,7 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-background" onClick={initAudio}>
 
-      {/* ── Top bar ─────────────────────────────────────────────────── */}
+      {/* ── Top bar ──────────────────────────────────────────────────── */}
       <div className="flex-shrink-0 flex items-center gap-2 px-3 h-11 border-b border-border/20 bg-card/40">
         <Button variant="ghost" size="sm" onClick={onClose}
           className="gap-1 text-muted-foreground hover:text-foreground text-xs font-bold px-2 h-8">
@@ -659,7 +652,7 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
         </div>
       </div>
 
-      {/* ── Waiting Lobby ────────────────────────────────────────────── */}
+      {/* ── Waiting Lobby ─────────────────────────────────────────────── */}
       {phase === "waiting" && (
         <div className="flex-1 flex flex-col items-center justify-center gap-5 px-6 py-6">
           <div className="text-center">
@@ -678,7 +671,7 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
                     {Array.from({ length: ppTeam }, (_, pi) => {
                       const slotIdx = teamIdx * ppTeam + pi;
                       return (
-                        <LobbySlot key={slotIdx} slotIndex={slotIdx} teamIndex={teamIdx}
+                        <LobbySlot key={slotIdx} teamIndex={teamIdx}
                           player={occupiedSlots.get(slotIdx)} isCreator={isCreator}
                           addingBot={addingBot} onAddBot={handleAddBot} />
                       );
@@ -712,7 +705,7 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
         </div>
       )}
 
-      {/* ── Countdown overlay ────────────────────────────────────────── */}
+      {/* ── Countdown overlay ─────────────────────────────────────────── */}
       <AnimatePresence>
         {phase === "countdown" && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -729,7 +722,7 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
         )}
       </AnimatePresence>
 
-      {/* ── Tiebreaker overlay ───────────────────────────────────────── */}
+      {/* ── Tiebreaker overlay ────────────────────────────────────────── */}
       <AnimatePresence>
         {phase === "tiebreaker" && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -745,7 +738,7 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
         )}
       </AnimatePresence>
 
-      {/* ── Battle animation ─────────────────────────────────────────── */}
+      {/* ── Battle animation ──────────────────────────────────────────── */}
       {phase !== "waiting" && animBattle && (
         <div className="flex-1 flex flex-col overflow-hidden min-h-0">
 
@@ -764,7 +757,7 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
           )}
 
           {/* Player columns — reel area */}
-          <div className="flex-shrink-0 flex items-stretch border-b border-border/20">
+          <div className="flex-shrink-0 flex items-stretch border-b border-border/20" style={{ background: REEL_BG }}>
             {teamIndices.map((teamIdx, ti) => {
               const teamPlayers = players.filter((p) => p.teamIndex === teamIdx);
               return (
@@ -798,7 +791,6 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
                         isWinner={isWinner}
                         isLoser={isLoser}
                         showWinner={showWinner}
-                        itemW={itemW}
                         round={phase === "tiebreaker" ? currentRound + 1000 : currentRound}
                         audioCtx={audioCtxRef.current}
                         mutedRef={mutedRef}
@@ -812,7 +804,7 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
         </div>
       )}
 
-      {/* ── Winner Banner ────────────────────────────────────────────── */}
+      {/* ── Winner Banner ─────────────────────────────────────────────── */}
       <AnimatePresence>
         {showWinner && animBattle && (
           <motion.div
