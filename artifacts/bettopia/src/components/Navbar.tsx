@@ -7,6 +7,7 @@ import { LogOut } from "lucide-react";
 import { UserAvatar } from "./UserAvatar";
 import { useLogout } from "@workspace/api-client-react";
 import { WalletModal } from "./WalletModal";
+import { getTierColor } from "../lib/tierColor";
 
 function useAnimatedBalance(target: number, duration = 450): number {
   const [displayed, setDisplayed] = useState(target);
@@ -120,12 +121,15 @@ export function Navbar({ sidebarOpen = true }: NavbarProps) {
             </Link>
             <Link href="/profile" className="flex items-center gap-2 hover:bg-card px-2 sm:px-3 py-1.5 rounded-full transition-colors border border-transparent hover:border-border">
               <div className="relative">
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary/20 border border-primary flex items-center justify-center overflow-hidden">
+                <div
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary/20 flex items-center justify-center overflow-hidden"
+                  style={{ border: `2px solid ${getTierColor(user.level ?? 1)}` }}
+                >
                   <UserAvatar avatar={user.avatar} size={32} />
                 </div>
                 <span
                   className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full text-[9px] font-black flex items-center justify-center border border-background"
-                  style={{ background: "#a78bfa", color: "#fff" }}
+                  style={{ background: getTierColor(user.level ?? 1), color: (user.level ?? 1) >= 150 ? "#000" : "#fff" }}
                 >
                   {user.level ?? 1}
                 </span>
