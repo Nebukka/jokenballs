@@ -15,6 +15,8 @@ import { GemIcon } from "../components/GemIcon";
 import { Card, CardContent } from "../components/ui/card";
 import { Trophy, Gift, Users, Coins, Box, Swords, TrendingUp, Target, Zap, Crosshair, History } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { UserAvatar } from "../components/UserAvatar";
+import { UserProfileModal } from "../components/UserProfileModal";
 
 const BASE_URL = import.meta.env.BASE_URL ?? "/";
 
@@ -49,6 +51,7 @@ interface DailyRaceEntry {
   rank: number;
   userId: string;
   username: string;
+  avatar?: string;
   wagered: number;
   prize: number;
 }
@@ -78,6 +81,7 @@ export default function Home() {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [raceData, setRaceData] = useState<DailyRaceData | null>(null);
   const [countdown, setCountdown] = useState("");
+  const [profileUserId, setProfileUserId] = useState<string | null>(null);
 
   const fetchBets = async () => {
     try {
@@ -120,6 +124,7 @@ export default function Home() {
   }, [raceData?.endsAt]);
 
   return (
+    <>
     <Layout>
       <div className="max-w-6xl mx-auto space-y-12">
         {/* Hero */}
@@ -433,13 +438,19 @@ export default function Home() {
                   <div className="flex items-center gap-2 min-w-0">
                     {entry ? (
                       <>
-                        <div
-                          className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black flex-shrink-0"
-                          style={{ backgroundColor: (rankColor ?? "#6b7280") + "33", color: rankColor ?? "#9ca3af" }}
+                        <button
+                          onClick={() => setProfileUserId(entry.userId)}
+                          className="flex-shrink-0 rounded-full transition-opacity hover:opacity-80"
+                          style={{ outline: `2px solid ${(rankColor ?? "#6b7280")}44` }}
                         >
-                          {entry.username.charAt(0).toUpperCase()}
-                        </div>
-                        <span className="font-semibold truncate text-sm">{entry.username}</span>
+                          <UserAvatar avatar={entry.avatar} size={28} />
+                        </button>
+                        <button
+                          onClick={() => setProfileUserId(entry.userId)}
+                          className="font-semibold truncate text-sm text-left hover:underline hover:text-primary transition-colors"
+                        >
+                          {entry.username}
+                        </button>
                       </>
                     ) : (
                       <>
@@ -534,5 +545,9 @@ export default function Home() {
 
       </div>
     </Layout>
+    {profileUserId && (
+      <UserProfileModal userId={profileUserId} onClose={() => setProfileUserId(null)} />
+    )}
+    </>
   );
 }

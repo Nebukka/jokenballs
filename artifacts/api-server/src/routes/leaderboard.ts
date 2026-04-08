@@ -114,11 +114,13 @@ router.get("/leaderboard/daily-race", async (_req, res) => {
       .select({
         userId: gameBetsTable.userId,
         username: gameBetsTable.username,
+        avatar: usersTable.avatar,
         wagered: sql<number>`sum(${gameBetsTable.amount})`.as("wagered"),
       })
       .from(gameBetsTable)
+      .leftJoin(usersTable, eq(usersTable.id, gameBetsTable.userId))
       .where(gte(gameBetsTable.createdAt, raceStart))
-      .groupBy(gameBetsTable.userId, gameBetsTable.username)
+      .groupBy(gameBetsTable.userId, gameBetsTable.username, usersTable.avatar)
       .orderBy(sql`wagered desc`)
       .limit(10);
 
@@ -126,6 +128,7 @@ router.get("/leaderboard/daily-race", async (_req, res) => {
       rank: i + 1,
       userId: String(row.userId),
       username: row.username,
+      avatar: row.avatar ?? undefined,
       wagered: Number(row.wagered ?? 0),
       prize: PRIZES[i] ?? 0,
     }));
