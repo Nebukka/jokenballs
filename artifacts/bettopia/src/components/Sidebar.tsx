@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useGetChatMessages, useSendChatMessage, getGetChatMessagesQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
+import { useSSE } from "../contexts/SSEContext";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
@@ -62,12 +63,27 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [onlineCount, setOnlineCount] = useState(1);
 
+  const { on } = useSSE();
+
   const { data: messages = [] } = useGetChatMessages({
     query: {
-      refetchInterval: 3000,
-      refetchIntervalInBackground: true,
+      refetchInterval: 30_000,
+      refetchIntervalInBackground: false,
     }
   });
+
+  // Receive new chat messages instantly via SSE
+  useEffect(() => {
+    const queryKey = getGetChatMessagesQueryKey();
+    const unsub = on("chat_message", (msg: any) => {
+      queryClient.setQueryData(queryKey, (old: any[] = []) => {
+        // Avoid duplicates (optimistic + SSE both arrive)
+        if (old.some((m) => m.id === msg.id)) return old;
+        return [...old, msg];
+      });
+    });
+    return unsub;
+  }, [on, queryClient]);
 
   // Heartbeat: ping the server every 30 s to register this session as online
   useEffect(() => {

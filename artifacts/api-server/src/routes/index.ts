@@ -10,11 +10,13 @@ import betsRouter from "./bets";
 import usersRouter from "./users";
 import notificationsRouter from "./notifications";
 import presenceRouter from "./presence";
+import sseRouter from "./sse";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(authRouter);
+router.use(sseRouter);
 router.use(casesRouter);
 router.use(battlesRouter);
 router.use(gamesRouter);

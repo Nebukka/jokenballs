@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "./contexts/AuthContext";
 import { CrashGameProvider } from "./contexts/CrashGameContext";
 import { CurrencyProvider } from "./contexts/CurrencyContext";
+import { SSEProvider } from "./contexts/SSEContext";
 import { useNotifications } from "./hooks/use-notifications";
 import { TipNotification } from "./components/TipNotification";
 import { MentionNotification } from "./components/MentionNotification";
@@ -76,6 +77,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <SSEProvider>
         <CurrencyProvider>
           <CrashGameProvider>
             <TooltipProvider>
@@ -101,6 +103,7 @@ function App() {
             </TooltipProvider>
           </CrashGameProvider>
         </CurrencyProvider>
+        </SSEProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

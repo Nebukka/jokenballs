@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, chatMessagesTable, usersTable, notificationsTable } from "@workspace/db";
 import { desc, eq, sql } from "drizzle-orm";
 import { requireAuth } from "./auth";
+import { broadcast, sendToUser } from "./sse";
 
 const OWNER_USERNAME = "cylax";
 const COOLDOWN_MS = 5000;
@@ -110,6 +111,11 @@ router.post("/chat/messages", requireAuth, async (req: any, res) => {
               message: `${req.user.username} gifted you ${amount.toLocaleString()} DL!`,
             });
 
+            sendToUser(target.id, "notification", {
+              type: "tip",
+              message: `${req.user.username} gifted you ${amount.toLocaleString()} DL!`,
+            });
+
             const giftMessage = `🎁 Gifted ${amount.toLocaleString()} DL to @${target.username}!`;
             const [msg] = await db.insert(chatMessagesTable).values({
               userId: req.user.id,
@@ -118,14 +124,16 @@ router.post("/chat/messages", requireAuth, async (req: any, res) => {
               message: giftMessage,
             }).returning();
 
-            res.json({
+            const chatPayload = {
               id: String(msg.id),
               userId: String(msg.userId),
               username: msg.username,
               avatar: msg.avatar,
               message: msg.message,
               createdAt: msg.createdAt?.toISOString(),
-            });
+            };
+            broadcast("chat_message", chatPayload);
+            res.json(chatPayload);
             return;
           }
         }
@@ -172,21 +180,27 @@ router.post("/chat/messages", requireAuth, async (req: any, res) => {
       message: trimmed,
     }).returning();
 
+    const chatPayload = {
+      id: String(msg.id),
+      userId: String(msg.userId),
+      username: msg.username,
+      avatar: msg.avatar,
+      message: msg.message,
+      createdAt: msg.createdAt?.toISOString(),
+    };
+    // Push to all SSE clients instantly
+    broadcast("chat_message", chatPayload);
+
     // Detect @username mentions and notify each mentioned user
     const mentionMatches = [...trimmed.matchAll(/@([a-zA-Z0-9_]+)/g)];
     if (mentionMatches.length > 0) {
-      // Deduplicate mentions case-insensitively
       const lowered = new Set(mentionMatches.map((m) => m[1].toLowerCase()));
-
-      // Fetch all users and match case-insensitively in JS
       const allUsers = await db
         .select({ id: usersTable.id, username: usersTable.username })
         .from(usersTable);
-
       const toNotify = allUsers.filter(
         (u) => u.id !== req.user.id && lowered.has(u.username.toLowerCase())
       );
-
       if (toNotify.length > 0) {
         await db.insert(notificationsTable).values(
           toNotify.map((u) => ({
@@ -195,17 +209,17 @@ router.post("/chat/messages", requireAuth, async (req: any, res) => {
             message: `${req.user.username} mentioned you in chat!`,
           }))
         );
+        // Push mention notifications via SSE instantly
+        for (const u of toNotify) {
+          sendToUser(u.id, "notification", {
+            type: "mention",
+            message: `${req.user.username} mentioned you in chat!`,
+          });
+        }
       }
     }
 
-    res.json({
-      id: String(msg.id),
-      userId: String(msg.userId),
-      username: msg.username,
-      avatar: msg.avatar,
-      message: msg.message,
-      createdAt: msg.createdAt?.toISOString(),
-    });
+    res.json(chatPayload);
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Internal server error" });
