@@ -157,7 +157,7 @@ export default function Cross() {
       toast({ title: "Login required", variant: "destructive" });
       return;
     }
-    deltaBalance(-displayToDl(betAmount));
+    deltaBalance(-betAmount);
 
     // Pre-generate all mines for every row
     const allMines = Array.from({ length: ROWS }, () =>
@@ -189,8 +189,8 @@ export default function Cross() {
       setCurrentRow(nextRow);
       if (nextRow === ROWS) {
         const payout = betAmount * cfg.mults[ROWS - 1];
-        deltaBalance(displayToDl(payout));
-        { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">You made it!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {payout.toFixed(0)} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
+        deltaBalance(payout);
+        { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">You made it!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {dlToDisplay(payout).toFixed(0)} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
         setIsPlaying(false);
       }
     }
@@ -198,9 +198,9 @@ export default function Cross() {
 
   const handleCashout = () => {
     const payout = betAmount * currentMult;
-    deltaBalance(displayToDl(payout));
+    deltaBalance(payout);
     playCashoutSound();
-    { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">Cashed out!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {payout.toFixed(0)} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
+    { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">Cashed out!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {dlToDisplay(payout).toFixed(0)} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
     setIsPlaying(false);
   };
 
@@ -307,13 +307,13 @@ export default function Cross() {
                 </label>
                 <Input
                   type="number"
-                  value={betAmount}
-                  onChange={e => setBetAmount(Number(e.target.value))}
+                  value={dlToDisplay(betAmount)}
+                  onChange={e => setBetAmount(displayToDl(Number(e.target.value)))}
                   disabled={isPlaying}
                   className="bg-input border-border font-mono text-lg h-11"
                 />
                 <div className="flex gap-2">
-                  <Button variant="outline" className="flex-1 h-9 font-bold" disabled={isPlaying} onClick={() => setBetAmount(b => Math.max(1, b / 2))}>½</Button>
+                  <Button variant="outline" className="flex-1 h-9 font-bold" disabled={isPlaying} onClick={() => setBetAmount(b => Math.max(0.01, b / 2))}>½</Button>
                   <Button variant="outline" className="flex-1 h-9 font-bold" disabled={isPlaying} onClick={() => setBetAmount(b => b * 2)}>2×</Button>
                 </div>
               </div>
@@ -323,7 +323,7 @@ export default function Cross() {
                 <div className="p-3 bg-primary/10 border border-primary/20 rounded-md text-center">
                   <div className="text-xs text-primary font-semibold mb-0.5">Current payout</div>
                   <div className="text-2xl font-black font-mono text-white">{currentMult.toFixed(2)}×</div>
-                  <div className="text-xs text-muted-foreground mt-0.5">= {(betAmount * currentMult).toFixed(0)} {label}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">= {dlToDisplay(betAmount * currentMult).toFixed(0)} {label}</div>
                 </div>
               )}
 

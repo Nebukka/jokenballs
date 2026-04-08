@@ -117,7 +117,7 @@ export default function Limbo() {
     setLastResult(null);
     setDisplayedMult(1.00);
 
-    playMutation.mutate({ data: { amount: displayToDl(betAmount), targetMultiplier } }, {
+    playMutation.mutate({ data: { amount: betAmount, targetMultiplier } }, {
       onSuccess: (res) => {
         if (typeof (res as any).newBalance === "number") {
           updateUser({ balance: (res as any).newBalance });
@@ -199,8 +199,8 @@ export default function Limbo() {
                     className={`mt-4 text-5xl font-bold ${lastResult.win ? "text-green-500" : "text-destructive"}`}
                   >
                     {lastResult.win
-                      ? <>{`Won ${Math.floor(betAmount + dlToDisplay(lastResult.profit)).toLocaleString()} `}<GemIcon size={36} /></>
-                      : <>{`Lost ${betAmount} `}<GemIcon size={36} /></>}
+                      ? <>{`Won ${Math.floor(dlToDisplay(betAmount + lastResult.profit)).toLocaleString()} `}<GemIcon size={36} /></>
+                      : <>{`Lost ${Math.floor(dlToDisplay(betAmount))} `}<GemIcon size={36} /></>}
                   </motion.div>
                 )}
               </div>
@@ -213,8 +213,8 @@ export default function Limbo() {
                 <div className="flex gap-2">
                   <Input
                     type="number"
-                    value={betAmount}
-                    onChange={e => setBetAmount(Number(e.target.value))}
+                    value={dlToDisplay(betAmount)}
+                    onChange={e => setBetAmount(displayToDl(Number(e.target.value)))}
                     disabled={isRolling}
                     className="bg-input border-border font-mono"
                   />

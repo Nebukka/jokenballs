@@ -174,9 +174,9 @@ export default function Mines() {
       return;
     }
 
-    startMutation.mutate({ data: { amount: displayToDl(betAmount), mineCount } }, {
+    startMutation.mutate({ data: { amount: betAmount, mineCount } }, {
       onSuccess: (res) => {
-        deltaBalance(-displayToDl(betAmount));
+        deltaBalance(-betAmount);
         setGameId(res.gameId);
         setRevealedTiles({});
         setIsGameOver(false);
@@ -240,7 +240,7 @@ export default function Mines() {
         setIsGameOver(true);
         setGameId(null);
         if (res.minePositions) setAllMines(res.minePositions);
-        { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">Cashed out!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {Math.floor(betAmount + dlToDisplay(res.profit)).toLocaleString()} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
+        { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">Cashed out!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {Math.floor(dlToDisplay(betAmount + res.profit)).toLocaleString()} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
       },
       onError: (err: any) => {
         toast({ title: "Error cashing out", description: err.data?.error || err.message || "Unknown error", variant: "destructive" });
@@ -314,8 +314,8 @@ export default function Mines() {
                 <div className="flex gap-2">
                   <Input
                     type="number"
-                    value={betAmount}
-                    onChange={(e) => setBetAmount(Number(e.target.value))}
+                    value={dlToDisplay(betAmount)}
+                    onChange={(e) => setBetAmount(displayToDl(Number(e.target.value)))}
                     disabled={!!gameId}
                     className="bg-input border-border font-mono"
                   />

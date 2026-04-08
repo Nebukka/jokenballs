@@ -291,8 +291,8 @@ export default function Crash() {
                 <div className="flex gap-2">
                   <Input
                     type="number"
-                    value={betAmount}
-                    onChange={e => setBetAmount(Number(e.target.value))}
+                    value={dlToDisplay(betAmount)}
+                    onChange={e => setBetAmount(displayToDl(Number(e.target.value)))}
                     disabled={!canBetNow}
                     className="bg-input border-border font-mono"
                   />
@@ -343,7 +343,7 @@ export default function Crash() {
               {/* Action button */}
               <div className="mt-auto">
                 {canBetNow && (
-                  <Button size="lg" className="w-full h-14 text-lg font-bold bg-primary hover:bg-primary/90" onClick={() => { getCtx(); placeBet(displayToDl(betAmount), autoCashoutAt); }} disabled={!user}>
+                  <Button size="lg" className="w-full h-14 text-lg font-bold bg-primary hover:bg-primary/90" onClick={() => { getCtx(); placeBet(betAmount, autoCashoutAt); }} disabled={!user}>
                     Place Bet
                   </Button>
                 )}
