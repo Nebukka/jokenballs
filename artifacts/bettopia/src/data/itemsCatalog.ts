@@ -48,6 +48,7 @@ import oceansEternalWakeSrc from "@assets/occean's_eternal_wake_1775619718793.we
 import summerArtifactChestSrc from "@assets/summer_artifact_chest_1775619818188.webp";
 import sandBlockSrc from "@assets/sand_block_1775619832644.webp";
 import sandcastleSrc from "@assets/sandcastle_1775619849193.webp";
+import phoenixPacifierSrc from "@assets/phoenix_pacifier_1775619864774.webp";
 
 export interface CatalogItem {
   id: string;
@@ -400,6 +401,13 @@ export const ITEMS_CATALOG: CatalogItem[] = [
     imageUrl: sandcastleSrc,
     value: 120,
     color: "#fbc02d",
+  },
+  {
+    id: "phoenix_pacifier",
+    name: "Phoenix Pacifier",
+    imageUrl: phoenixPacifierSrc,
+    value: 400,
+    color: "#ff6f00",
   },
 ];
 
