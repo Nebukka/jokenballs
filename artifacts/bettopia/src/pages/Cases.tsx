@@ -755,13 +755,11 @@ export default function Cases() {
     const updated = perReel.map((items, idx) => {
       const newItems = [...items];
       const won = wonItemsList[idx];
-      newItems[WINNING_INDEX] = (won as any).nestedCaseId
-        ? won
-        : won.chance <= PURPLE_ORB_THRESHOLD
-          ? PURPLE_ORB_PLACEHOLDER_ITEM
-          : won.chance <= GOLD_ORB_THRESHOLD
-            ? ORB_PLACEHOLDER_ITEM
-            : won;
+      newItems[WINNING_INDEX] = won.chance <= PURPLE_ORB_THRESHOLD
+        ? PURPLE_ORB_PLACEHOLDER_ITEM
+        : won.chance <= GOLD_ORB_THRESHOLD || (won as any).nestedCaseId
+          ? ORB_PLACEHOLDER_ITEM
+          : won;
       return newItems;
     });
     setReelItemsPerReel(updated);
@@ -844,12 +842,9 @@ export default function Cases() {
         setPurpleBonusReelIndices(purpleIndices);
         setNestedCaseBonusReelIndices(nestedCaseIndices);
 
-        const hasOrbBonus = goldIndices.size > 0 || purpleIndices.size > 0;
         if (purpleIndices.size > 0) playLightningStrike();
-        if (hasOrbBonus) playBonusSwoosh();
-        // For nested-only wins skip the orb display and go straight to the new spin
-        const orbDelay = hasOrbBonus ? 2200 : 900;
-        if (hasOrbBonus) setModalMode("bonus_orb");
+        playBonusSwoosh();
+        setModalMode("bonus_orb");
 
         setTimeout(() => {
           reelRefs.current.forEach((ref, idx) => {
@@ -926,7 +921,7 @@ export default function Cases() {
             setNestedCaseBonusReelIndices(new Set());
             if (!isDemo) refreshUser();
           }, bonusDuration + 400);
-        }, orbDelay);
+        }, 2200);
         // ─────────────────────────────────────────────────────────────────────
       } else {
         playStopClick();
@@ -1469,7 +1464,7 @@ export default function Cases() {
                             const isBonus = bonusReelIndices.has(idx);
                             const isPurpleBonus = purpleBonusReelIndices.has(idx);
                             const isNestedCase = nestedCaseBonusReelIndices.has(idx);
-                            const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : isNestedCase && modalMode === "bonus_spin" ? "#ffa726" : isBonus && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
+                            const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : (isBonus || isNestedCase) && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
                             return (
                               <div key={idx} style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
                                 {modalMode === "bonus_orb" && isPurpleBonus ? (
@@ -1483,18 +1478,7 @@ export default function Cases() {
                                     <img src={purpleOrbBaseSrc} alt="Ultra Bonus Orb" style={{ width: 60, height: 60, objectFit: "contain", imageRendering: "pixelated", filter: "hue-rotate(240deg) saturate(1.8) drop-shadow(0 0 18px rgba(168,85,247,0.95))" }} />
                                     <span className="text-xs font-black animate-pulse uppercase" style={{ color: "#c084fc" }}>⚡ Ultra!</span>
                                   </motion.div>
-                                ) : modalMode === "bonus_orb" && isNestedCase ? (
-                                  <motion.div
-                                    key={`orb-nested-${idx}`}
-                                    initial={{ opacity: 0, scale: 0.6 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    transition={{ type: "spring", stiffness: 180, damping: 14 }}
-                                    style={{ height: vc.containerH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(255,167,38,0.18) 0%, transparent 70%)", borderRadius: 8 }}
-                                  >
-                                    <img src={chestSrc} alt="Case Drop" style={{ width: 60, height: 60, objectFit: "contain", imageRendering: "pixelated", filter: "drop-shadow(0 0 18px rgba(255,167,38,0.9))" }} />
-                                    <span className="text-xs font-black animate-pulse uppercase" style={{ color: "#ffa726" }}>🎁 Case Drop!</span>
-                                  </motion.div>
-                                ) : modalMode === "bonus_orb" && isBonus ? (
+                                ) : modalMode === "bonus_orb" && (isBonus || isNestedCase) ? (
                                   <motion.div
                                     key={`orb-${idx}`}
                                     initial={{ opacity: 0, scale: 0.6 }}
@@ -1534,8 +1518,8 @@ export default function Cases() {
                                 {modalMode === "bonus_spin" && isPurpleBonus && (
                                   <div className="text-center text-[10px] font-bold animate-pulse mt-1 uppercase" style={{ color: "#c084fc" }}>⚡ Ultra!</div>
                                 )}
-                                {modalMode === "bonus_spin" && isNestedCase && (
-                                  <div className="text-center text-[10px] font-bold animate-pulse mt-1 uppercase" style={{ color: "#ffa726" }}>🎁 Case!</div>
+                                {modalMode === "bonus_spin" && isNestedCase && !isPurpleBonus && (
+                                  <div className="text-center text-[10px] font-bold animate-pulse mt-1 uppercase" style={{ color: "#fbbf24" }}>🎁 Super Summer!</div>
                                 )}
                                 {modalMode === "bonus_spin" && isBonus && !isPurpleBonus && (
                                   <div className="text-center text-[10px] font-bold text-yellow-400 animate-pulse mt-1 uppercase">🔥 Bonus!</div>
@@ -1553,7 +1537,7 @@ export default function Cases() {
                         const isBonus = bonusReelIndices.has(idx);
                         const isPurpleBonus = purpleBonusReelIndices.has(idx);
                         const isNestedCase = nestedCaseBonusReelIndices.has(idx);
-                        const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : isNestedCase && modalMode === "bonus_spin" ? "#ffa726" : isBonus && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
+                        const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : (isBonus || isNestedCase) && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
                         return (
                           <div key={idx}>
                           <div style={{ position: "relative", height: 168, overflow: "hidden" }}>
@@ -1571,18 +1555,7 @@ export default function Cases() {
                                 <img src={purpleOrbBaseSrc} alt="Ultra Bonus Orb" style={{ width: 80, height: 80, objectFit: "contain", imageRendering: "pixelated", filter: "hue-rotate(240deg) saturate(1.8) drop-shadow(0 0 22px rgba(168,85,247,0.95)) drop-shadow(0 0 44px rgba(168,85,247,0.5))" }} />
                                 <span className="text-sm font-black tracking-widest animate-pulse uppercase" style={{ color: "#c084fc", textShadow: "0 0 10px #a855f7" }}>⚡ Ultra Bonus! ⚡</span>
                               </motion.div>
-                            ) : modalMode === "bonus_orb" && isNestedCase ? (
-                              <motion.div
-                                key={`orb-nested-${idx}`}
-                                initial={{ opacity: 0, scale: 0.6 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ type: "spring", stiffness: 180, damping: 14 }}
-                                style={{ height: 168, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(255,167,38,0.18) 0%, transparent 70%)" }}
-                              >
-                                <img src={chestSrc} alt="Case Drop" style={{ width: 80, height: 80, objectFit: "contain", imageRendering: "pixelated", filter: "drop-shadow(0 0 20px rgba(255,167,38,0.9)) drop-shadow(0 0 40px rgba(255,167,38,0.4))" }} />
-                                <span className="text-sm font-black tracking-widest animate-pulse uppercase" style={{ color: "#ffa726" }}>🎁 Case Drop!</span>
-                              </motion.div>
-                            ) : modalMode === "bonus_orb" && isBonus ? (
+                            ) : modalMode === "bonus_orb" && (isBonus || isNestedCase) ? (
                               <motion.div
                                 key={`orb-${idx}`}
                                 initial={{ opacity: 0, scale: 0.6 }}
@@ -1621,9 +1594,9 @@ export default function Cases() {
                                 ⚡ Ultra Spin — Ultra Rare Only!
                               </div>
                             )}
-                            {modalMode === "bonus_spin" && isNestedCase && (
-                              <div className="text-center text-xs font-bold animate-pulse py-1 tracking-widest uppercase" style={{ color: "#ffa726" }}>
-                                🎁 Opening Super Summer Case!
+                            {modalMode === "bonus_spin" && isNestedCase && !isPurpleBonus && (
+                              <div className="text-center text-xs font-bold animate-pulse py-1 tracking-widest uppercase" style={{ color: "#fbbf24" }}>
+                                🎁 Super Summer Case Bonus!
                               </div>
                             )}
                             {modalMode === "bonus_spin" && isBonus && (
