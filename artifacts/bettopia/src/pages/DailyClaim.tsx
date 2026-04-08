@@ -170,7 +170,7 @@ function TierCard({
       </div>
 
       {/* Chest image area */}
-      <div className="relative flex items-center justify-center pt-7 pb-2 px-3">
+      <div className="relative flex flex-1 items-center justify-center pt-6 pb-2 px-3">
         <div
           className="relative w-20 h-20 flex items-center justify-center z-10"
           style={{
@@ -221,18 +221,6 @@ function TierCard({
             <Lock className="w-4 h-4 text-gray-500" />
           </div>
         )}
-      </div>
-
-      {/* Reward range */}
-      <div className="text-center px-2 pb-1 z-10 relative">
-        <p className="text-[10px] text-gray-400 font-medium">Daily reward</p>
-        <p className="text-xs font-bold flex items-center justify-center gap-0.5" style={{ color: tier.color }}>
-          {fmtDl(tier.dailyMin)}
-          <img src={dlSrc} alt="DL" width={11} height={11} style={{ imageRendering: "pixelated" }} />
-          {" — "}
-          {fmtDl(tier.dailyMax)}
-          <img src={dlSrc} alt="DL" width={11} height={11} style={{ imageRendering: "pixelated" }} />
-        </p>
       </div>
 
       {/* Footer */}
