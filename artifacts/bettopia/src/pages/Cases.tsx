@@ -716,13 +716,12 @@ export default function Cases() {
       setStaticReel(Array.from({ length: 11 }, () => weightedRandom(c.items)));
     }
 
-    // Build filler from full pool — ≤0.1% → purple orb, ≤3% → gold orb, nested case → chest, else real item
+    // Build filler from full pool — ≤0.1% → purple orb, ≤3% (incl. nested case) → gold orb, else real item
     const perReel: CaseItem[][] = Array.from({ length: openCount }, () => {
       const items: CaseItem[] = [];
       for (let i = 0; i < ITEM_COUNT; i++) {
         const item = weightedRandom(c.items);
-        const isNested = !!(item as any).nestedCaseId;
-        items.push(isNested ? item : item.chance <= PURPLE_ORB_THRESHOLD ? PURPLE_ORB_PLACEHOLDER_ITEM : item.chance <= GOLD_ORB_THRESHOLD ? ORB_PLACEHOLDER_ITEM : item);
+        items.push(item.chance <= PURPLE_ORB_THRESHOLD ? PURPLE_ORB_PLACEHOLDER_ITEM : item.chance <= GOLD_ORB_THRESHOLD || (item as any).nestedCaseId ? ORB_PLACEHOLDER_ITEM : item);
       }
       return items;
     });
@@ -803,34 +802,20 @@ export default function Cases() {
     setTimeout(() => {
       stopTickMonitors();
 
-      // ── Detect nested-case wins first (excluded from orb detection) ──
-      const nestedCaseIndices = new Set<number>(
-        wonItemsList.reduce<number[]>((acc, item, idx) => { if ((item as any).nestedCaseId) acc.push(idx); return acc; }, [])
-      );
-      // Pick final items for nested case reels from the nested case's item pool
-      const finalWonItems = [...wonItemsList];
-      const nestedCaseItemsByReel = new Map<number, CaseItem[]>();
-      for (const idx of nestedCaseIndices) {
-        const nestedCaseId = (wonItemsList[idx] as any).nestedCaseId;
-        const nestedCase = (cases as any[]).find((nc: any) => String(nc.id) === String(nestedCaseId));
-        if (nestedCase?.items?.length) {
-          nestedCaseItemsByReel.set(idx, nestedCase.items);
-          finalWonItems[idx] = weightedRandom(nestedCase.items);
-        }
-      }
-
+      // ── Classify which reels triggered an orb bonus ──
       const purpleIndices = new Set<number>(
-        wonItemsList.reduce<number[]>((acc, item, idx) => { if (!nestedCaseIndices.has(idx) && item.chance <= PURPLE_ORB_THRESHOLD) acc.push(idx); return acc; }, [])
+        wonItemsList.reduce<number[]>((acc, item, idx) => { if (item.chance <= PURPLE_ORB_THRESHOLD) acc.push(idx); return acc; }, [])
       );
       const goldIndices = new Set<number>(
-        wonItemsList.reduce<number[]>((acc, item, idx) => { if (!nestedCaseIndices.has(idx) && item.chance > PURPLE_ORB_THRESHOLD && item.chance <= GOLD_ORB_THRESHOLD) acc.push(idx); return acc; }, [])
+        wonItemsList.reduce<number[]>((acc, item, idx) => { if (item.chance > PURPLE_ORB_THRESHOLD && item.chance <= GOLD_ORB_THRESHOLD) acc.push(idx); return acc; }, [])
       );
-      const allBonusIndices = new Set([...purpleIndices, ...goldIndices, ...nestedCaseIndices]);
-      const ultraRarePool = c.items.filter((item) => !(item as any).nestedCaseId && item.chance <= PURPLE_ORB_THRESHOLD);
-      const rarePool = c.items.filter((item) => !(item as any).nestedCaseId && item.chance > PURPLE_ORB_THRESHOLD && item.chance <= GOLD_ORB_THRESHOLD);
+      const allBonusIndices = new Set([...purpleIndices, ...goldIndices]);
+      // Bonus spin pools — rarePool includes nested case items so chest can land in bonus spin
+      const ultraRarePool = c.items.filter((item) => item.chance <= PURPLE_ORB_THRESHOLD);
+      const rarePool = c.items.filter((item) => item.chance > PURPLE_ORB_THRESHOLD && item.chance <= GOLD_ORB_THRESHOLD);
 
-      if (allBonusIndices.size > 0 && (rarePool.length > 0 || ultraRarePool.length > 0 || nestedCaseIndices.size > 0)) {
-        // ── BONUS ROUND — reels that won orb/nested-case items get a special second spin ──
+      if (allBonusIndices.size > 0 && (rarePool.length > 0 || ultraRarePool.length > 0)) {
+        // ── BONUS ROUND — show orb, then spin Summer Case ≤3% items ──
         const frozenReel = updated.map((items, idx) => {
           if (allBonusIndices.has(idx)) return items;
           const newItems = [...items];
@@ -840,7 +825,7 @@ export default function Cases() {
         setReelItemsPerReel(frozenReel);
         setBonusReelIndices(goldIndices);
         setPurpleBonusReelIndices(purpleIndices);
-        setNestedCaseBonusReelIndices(nestedCaseIndices);
+        setNestedCaseBonusReelIndices(new Set());
 
         if (purpleIndices.size > 0) playLightningStrike();
         playBonusSwoosh();
@@ -855,19 +840,18 @@ export default function Cases() {
           });
 
           const bonusDuration = fastMode ? 2000 : 4000;
+          // Pick final winning items from the pool now, place at WINNING_INDEX
+          const finalWonItems = [...wonItemsList];
           const bonusPerReel: CaseItem[][] = frozenReel.map((items, idx) => {
             if (!allBonusIndices.has(idx)) return items;
-            let pool: CaseItem[];
-            if (nestedCaseIndices.has(idx)) {
-              pool = nestedCaseItemsByReel.get(idx) ?? c.items;
-            } else if (purpleIndices.has(idx)) {
-              pool = ultraRarePool.length ? ultraRarePool : c.items;
-            } else {
-              pool = rarePool.length ? rarePool : c.items.filter((i) => i.chance <= GOLD_ORB_THRESHOLD).length ? c.items.filter((i) => i.chance <= GOLD_ORB_THRESHOLD) : c.items;
-            }
+            const pool = purpleIndices.has(idx)
+              ? (ultraRarePool.length ? ultraRarePool : c.items)
+              : (rarePool.length ? rarePool : c.items);
             const uniformPick = () => pool[Math.floor(Math.random() * pool.length)];
             const bonusItems: CaseItem[] = Array.from({ length: ITEM_COUNT }, uniformPick);
-            bonusItems[WINNING_INDEX] = finalWonItems[idx];
+            const finalWon = weightedRandom(pool);
+            finalWonItems[idx] = finalWon;
+            bonusItems[WINNING_INDEX] = finalWon;
             return bonusItems;
           });
           setReelItemsPerReel(bonusPerReel);
@@ -912,14 +896,100 @@ export default function Cases() {
 
           setTimeout(() => {
             stopTickMonitors();
-            playStopClick();
-            setIsDemoSpin(isDemo);
-            setWonItems(finalWonItems);
-            setModalMode("result");
-            setBonusReelIndices(new Set());
-            setPurpleBonusReelIndices(new Set());
-            setNestedCaseBonusReelIndices(new Set());
-            if (!isDemo) refreshUser();
+            // ── Check if the bonus spin landed on a nested case → trigger nested spin ──
+            const nestedResultIndices = finalWonItems.reduce<number[]>((acc, item, idx) => {
+              if (allBonusIndices.has(idx) && (item as any).nestedCaseId) acc.push(idx);
+              return acc;
+            }, []);
+
+            if (nestedResultIndices.length > 0) {
+              // Bonus spin won a nested case — start the nested case spin
+              playBonusSwoosh();
+              const nestedFinalWonItems = [...finalWonItems];
+              const nestedPerReel = bonusPerReel.map((items, idx) => {
+                if (!nestedResultIndices.includes(idx)) return items;
+                const nestedCaseId = (finalWonItems[idx] as any).nestedCaseId;
+                const nestedCase = (cases as any[]).find((nc: any) => String(nc.id) === String(nestedCaseId));
+                const nestedPool = nestedCase?.items?.length ? nestedCase.items : c.items;
+                const finalNestedWon = weightedRandom(nestedPool);
+                nestedFinalWonItems[idx] = finalNestedWon;
+                const uniformNestedPick = () => nestedPool[Math.floor(Math.random() * nestedPool.length)];
+                const nestedItems: CaseItem[] = Array.from({ length: ITEM_COUNT }, uniformNestedPick);
+                nestedItems[WINNING_INDEX] = finalNestedWon;
+                return nestedItems;
+              });
+
+              // Reset nested reels to start position
+              reelRefs.current.forEach((ref, idx) => {
+                if (ref && nestedResultIndices.includes(idx)) {
+                  ref.style.transition = "none";
+                  ref.style.transform = isVertical ? "translateY(0)" : "translateX(0)";
+                }
+              });
+
+              setBonusReelIndices(new Set());
+              setPurpleBonusReelIndices(new Set());
+              setNestedCaseBonusReelIndices(new Set(nestedResultIndices));
+              setReelItemsPerReel(nestedPerReel);
+              setModalMode("bonus_spin");
+
+              setTimeout(() => {
+                nestedResultIndices.forEach(idx => {
+                  const ref = reelRefs.current[idx];
+                  if (ref) {
+                    const randomOffset = isVertical ? (Math.floor(Math.random() * 60) - 30) : (Math.floor(Math.random() * 40) - 20);
+                    if (isVertical) {
+                      const targetScroll = WINNING_INDEX * getVConfig(openCount).step + randomOffset;
+                      ref.style.transition = `transform ${bonusDuration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
+                      ref.style.transform = `translateY(-${targetScroll}px)`;
+                      startTickMonitor(ref, true);
+                    } else {
+                      const targetScroll = WINNING_INDEX * ITEM_WIDTH + randomOffset;
+                      ref.style.transition = `transform ${bonusDuration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
+                      ref.style.transform = `translateX(-${targetScroll}px)`;
+                      startTickMonitor(ref, false);
+                    }
+                  }
+                });
+              }, 50);
+
+              setTimeout(() => {
+                nestedResultIndices.forEach(idx => {
+                  const ref = reelRefs.current[idx];
+                  if (ref) {
+                    if (isVertical) {
+                      ref.style.transition = "transform 300ms cubic-bezier(0.25, 0, 0, 1)";
+                      ref.style.transform = `translateY(-${WINNING_INDEX * getVConfig(openCount).step}px)`;
+                    } else {
+                      ref.style.transition = "transform 300ms cubic-bezier(0.25, 0, 0, 1)";
+                      ref.style.transform = `translateX(-${WINNING_INDEX * ITEM_WIDTH}px)`;
+                    }
+                  }
+                });
+              }, bonusDuration + 60);
+
+              setTimeout(() => {
+                stopTickMonitors();
+                playStopClick();
+                setIsDemoSpin(isDemo);
+                setWonItems(nestedFinalWonItems);
+                setModalMode("result");
+                setBonusReelIndices(new Set());
+                setPurpleBonusReelIndices(new Set());
+                setNestedCaseBonusReelIndices(new Set());
+                if (!isDemo) refreshUser();
+              }, bonusDuration + 400);
+
+            } else {
+              playStopClick();
+              setIsDemoSpin(isDemo);
+              setWonItems(finalWonItems);
+              setModalMode("result");
+              setBonusReelIndices(new Set());
+              setPurpleBonusReelIndices(new Set());
+              setNestedCaseBonusReelIndices(new Set());
+              if (!isDemo) refreshUser();
+            }
           }, bonusDuration + 400);
         }, 2200);
         // ─────────────────────────────────────────────────────────────────────
@@ -946,8 +1016,7 @@ export default function Cases() {
       const items: CaseItem[] = [];
       for (let i = 0; i < ITEM_COUNT; i++) {
         const item = weightedRandom(c.items);
-        const isNested = !!(item as any).nestedCaseId;
-        items.push(isNested ? item : item.chance <= PURPLE_ORB_THRESHOLD ? PURPLE_ORB_PLACEHOLDER_ITEM : item.chance <= GOLD_ORB_THRESHOLD ? ORB_PLACEHOLDER_ITEM : item);
+        items.push(item.chance <= PURPLE_ORB_THRESHOLD ? PURPLE_ORB_PLACEHOLDER_ITEM : item.chance <= GOLD_ORB_THRESHOLD || (item as any).nestedCaseId ? ORB_PLACEHOLDER_ITEM : item);
       }
       return items;
     });
