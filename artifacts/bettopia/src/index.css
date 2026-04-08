@@ -225,3 +225,11 @@
   pointer-events: none;
   user-select: none;
 }
+
+@keyframes tier-glow-pulse {
+  0%, 100% { box-shadow: 0 0 6px 1px var(--glow-color), 0 0 12px 2px var(--glow-color); }
+  50%       { box-shadow: 0 0 12px 3px var(--glow-color), 0 0 24px 5px var(--glow-color); }
+}
+.avatar-tier-glow {
+  animation: tier-glow-pulse 2s ease-in-out infinite;
+}

@@ -12,6 +12,25 @@ import { UserAvatar } from "./UserAvatar";
 import { UserProfileModal } from "./UserProfileModal";
 import { useToast } from "../hooks/use-toast";
 
+function getTierColor(level: number): string {
+  if (level >= 150) return "#ffffff";
+  if (level >= 140) return "#f9a8d4";
+  if (level >= 130) return "#fde68a";
+  if (level >= 120) return "#67e8f9";
+  if (level >= 110) return "#c084fc";
+  if (level >= 100) return "#e11d48";
+  if (level >= 90)  return "#f87171";
+  if (level >= 80)  return "#fbbf24";
+  if (level >= 70)  return "#fb923c";
+  if (level >= 60)  return "#f472b6";
+  if (level >= 50)  return "#a78bfa";
+  if (level >= 40)  return "#60a5fa";
+  if (level >= 30)  return "#22d3ee";
+  if (level >= 20)  return "#4ade80";
+  if (level >= 10)  return "#94a3b8";
+  return "#374151";
+}
+
 interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
@@ -225,16 +244,20 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
                 <div key={msg.id} className="text-lg">
                   <div className="flex items-start gap-2">
                     <button
-                      className="relative w-7 h-7 rounded-full overflow-visible flex-shrink-0 mt-0.5 cursor-pointer hover:ring-2 hover:ring-primary/50 transition-all"
+                      className={`relative w-7 h-7 rounded-full overflow-visible flex-shrink-0 mt-0.5 cursor-pointer transition-all${(msg as any).level >= 100 ? " avatar-tier-glow" : ""}`}
+                      style={{ "--glow-color": `${getTierColor((msg as any).level ?? 1)}88` } as React.CSSProperties}
                       onClick={() => setProfileUserId(uid)}
                       title={`View ${msg.username}'s profile`}
                     >
-                      <div className="w-7 h-7 rounded-full overflow-hidden border border-border/50">
+                      <div
+                        className="w-7 h-7 rounded-full overflow-hidden border-2"
+                        style={{ borderColor: getTierColor((msg as any).level ?? 1) }}
+                      >
                         <UserAvatar avatar={(msg as any).avatar} size={28} />
                       </div>
                       <span
                         className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full text-[7px] font-black flex items-center justify-center border border-background"
-                        style={{ background: "#a78bfa", color: "#fff" }}
+                        style={{ background: getTierColor((msg as any).level ?? 1), color: (msg as any).level >= 150 ? "#000" : "#fff" }}
                       >
                         {(msg as any).level ?? 1}
                       </span>
