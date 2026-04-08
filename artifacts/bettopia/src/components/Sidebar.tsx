@@ -234,6 +234,12 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1 mb-0.5">
                         <span className="font-bold flex items-center gap-1.5 min-w-0">
+                          <span
+                            className="w-4 h-4 rounded-full text-[8px] font-black flex items-center justify-center flex-shrink-0 border border-background/60"
+                            style={{ background: "#a78bfa", color: "#fff" }}
+                          >
+                            {(msg as any).level ?? 1}
+                          </span>
                           <button
                             className="truncate text-foreground/90 hover:text-primary transition-colors cursor-pointer"
                             onClick={() => setProfileUserId(uid)}

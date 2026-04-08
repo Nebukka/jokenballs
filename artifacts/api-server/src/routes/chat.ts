@@ -19,11 +19,11 @@ router.get("/chat/messages", async (_req, res) => {
 
     // Gather unique userIds and fetch their current avatars in one query
     const uniqueUserIds = [...new Set(reversed.map((m) => m.userId))];
-    const userAvatars: Record<number, string | null> = {};
+    const userMeta: Record<number, { avatar: string | null; level: number }> = {};
     if (uniqueUserIds.length > 0) {
       const allUsers = await Promise.all(
         uniqueUserIds.map((uid) =>
-          db.select({ id: usersTable.id, avatar: usersTable.avatar })
+          db.select({ id: usersTable.id, avatar: usersTable.avatar, level: usersTable.level })
             .from(usersTable)
             .where(eq(usersTable.id, uid))
             .limit(1)
@@ -31,7 +31,7 @@ router.get("/chat/messages", async (_req, res) => {
         )
       );
       for (const u of allUsers) {
-        if (u) userAvatars[u.id] = u.avatar;
+        if (u) userMeta[u.id] = { avatar: u.avatar, level: u.level ?? 1 };
       }
     }
 
@@ -39,7 +39,8 @@ router.get("/chat/messages", async (_req, res) => {
       id: String(m.id),
       userId: String(m.userId),
       username: m.username,
-      avatar: userAvatars[m.userId] ?? null,
+      avatar: userMeta[m.userId]?.avatar ?? null,
+      level: userMeta[m.userId]?.level ?? 1,
       message: m.message,
       createdAt: m.createdAt?.toISOString(),
     })));
@@ -129,6 +130,7 @@ router.post("/chat/messages", requireAuth, async (req: any, res) => {
               userId: String(msg.userId),
               username: msg.username,
               avatar: msg.avatar,
+              level: req.user.level ?? 1,
               message: msg.message,
               createdAt: msg.createdAt?.toISOString(),
             };
@@ -185,6 +187,7 @@ router.post("/chat/messages", requireAuth, async (req: any, res) => {
       userId: String(msg.userId),
       username: msg.username,
       avatar: msg.avatar,
+      level: req.user.level ?? 1,
       message: msg.message,
       createdAt: msg.createdAt?.toISOString(),
     };
