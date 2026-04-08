@@ -1244,7 +1244,7 @@ export default function Cases() {
                       </div>
                       <div className="w-full text-center space-y-0.5">
                         <div className="text-[11px] font-bold text-foreground truncate leading-tight">{cat.name}</div>
-                        <div className="text-xs font-semibold text-primary flex items-center justify-center gap-0.5">{fmt(cat.value)} <GemIcon size={10} /></div>
+                        <div className="text-xs font-semibold text-muted-foreground flex items-center justify-center gap-0.5">{fmt(cat.value)} <GemIcon size={10} /></div>
                       </div>
                     </button>
                   ))}
