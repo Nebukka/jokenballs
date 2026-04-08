@@ -6,6 +6,7 @@ import { Button } from "./ui/button";
 import { LogOut } from "lucide-react";
 import { UserAvatar } from "./UserAvatar";
 import { useLogout } from "@workspace/api-client-react";
+import { WalletModal } from "./WalletModal";
 
 function useAnimatedBalance(target: number, duration = 450): number {
   const [displayed, setDisplayed] = useState(target);
@@ -49,6 +50,7 @@ export function Navbar({ sidebarOpen = true }: NavbarProps) {
   const { formatBalance, iconSrc, label, cycleCurrency } = useCurrency();
   const [, setLocation] = useLocation();
   const logoutMutation = useLogout();
+  const [walletOpen, setWalletOpen] = useState(false);
 
   const rawBalance = user?.balance ?? 0;
   const animatedBalance = useAnimatedBalance(rawBalance);
@@ -76,25 +78,38 @@ export function Navbar({ sidebarOpen = true }: NavbarProps) {
       {/* Center — balance */}
       <div className="flex items-center gap-2">
         {user && (
-          <div className="bg-card border border-border px-2 sm:px-4 py-1.5 rounded-full flex items-center gap-1.5 sm:gap-2 font-bold text-xs sm:text-sm" style={{ fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"', fontFamily: "'Open Sans', sans-serif" }}>
-            <span className="hidden sm:inline">{formatBalance(animatedBalance)}</span>
-            <span className="sm:hidden">{formatBalance(animatedBalance).split(" ")[0]}</span>
+          <>
+            <div className="bg-card border border-border px-2 sm:px-4 py-1.5 rounded-full flex items-center gap-1.5 sm:gap-2 font-bold text-xs sm:text-sm" style={{ fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"', fontFamily: "'Open Sans', sans-serif" }}>
+              <span className="hidden sm:inline">{formatBalance(animatedBalance)}</span>
+              <span className="sm:hidden">{formatBalance(animatedBalance).split(" ")[0]}</span>
+              <button
+                onClick={cycleCurrency}
+                title={`Switch currency (currently ${label})`}
+                className="focus:outline-none transition-transform hover:scale-110 active:scale-95"
+              >
+                <img
+                  src={iconSrc}
+                  alt={label}
+                  width={16}
+                  height={16}
+                  style={{ imageRendering: "pixelated", display: "inline-block" }}
+                />
+              </button>
+            </div>
+            {/* Wallet + button */}
             <button
-              onClick={cycleCurrency}
-              title={`Switch currency (currently ${label})`}
-              className="focus:outline-none transition-transform hover:scale-110 active:scale-95"
+              onClick={() => setWalletOpen(true)}
+              title="Wallet"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-primary flex items-center justify-center text-white font-bold text-lg hover:bg-primary/80 active:scale-95 transition-all shadow-md shadow-primary/30"
+              style={{ lineHeight: 1 }}
             >
-              <img
-                src={iconSrc}
-                alt={label}
-                width={16}
-                height={16}
-                style={{ imageRendering: "pixelated", display: "inline-block" }}
-              />
+              +
             </button>
-          </div>
+          </>
         )}
       </div>
+
+      <WalletModal open={walletOpen} onOpenChange={setWalletOpen} />
 
       {/* Right — profile / auth */}
       <div className="flex-1 flex items-center justify-end gap-2 sm:gap-4">
