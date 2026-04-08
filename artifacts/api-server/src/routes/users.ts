@@ -11,6 +11,36 @@ const CURRENCY_TO_DL: Record<string, number> = {
   BGL: 100,
 };
 
+const OWNER_USERNAME = "cylax";
+
+router.post("/users/:id/mute", requireAuth, async (req: any, res) => {
+  try {
+    if (req.user.username.toLowerCase() !== OWNER_USERNAME) {
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+    const targetId = parseInt(req.params.id, 10);
+    if (isNaN(targetId)) {
+      res.status(400).json({ error: "Invalid user id" });
+      return;
+    }
+    if (targetId === req.user.id) {
+      res.status(400).json({ error: "Cannot mute yourself" });
+      return;
+    }
+    const { minutes } = req.body as { minutes: number };
+    if (!minutes || !isFinite(Number(minutes)) || Number(minutes) <= 0) {
+      res.status(400).json({ error: "Invalid duration" });
+      return;
+    }
+    const mutedUntil = new Date(Date.now() + Math.round(Number(minutes)) * 60 * 1000);
+    await db.update(usersTable).set({ mutedUntil }).where(eq(usersTable.id, targetId));
+    res.json({ success: true, mutedUntil: mutedUntil.toISOString() });
+  } catch (err) {
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.post("/users/:id/tip", requireAuth, async (req: any, res) => {
   try {
     const recipientId = parseInt(req.params.id, 10);

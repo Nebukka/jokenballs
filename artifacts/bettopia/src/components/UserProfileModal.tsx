@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { UserAvatar } from "./UserAvatar";
-import { TrendingUp, TrendingDown, Calendar, Flame, Gift, CheckCircle, DollarSign } from "lucide-react";
+import { TrendingUp, TrendingDown, Calendar, Flame, Gift, CheckCircle, DollarSign, VolumeX } from "lucide-react";
 import { format } from "date-fns";
 import { useAuth } from "../contexts/AuthContext";
 import { Button } from "./ui/button";
@@ -77,6 +77,12 @@ export function UserProfileModal({ userId, onClose }: UserProfileModalProps) {
   const [tipError, setTipError] = useState<string | null>(null);
   const [tipSuccess, setTipSuccess] = useState<string | null>(null);
 
+  const [showMuteInput, setShowMuteInput] = useState(false);
+  const [muteMinutes, setMuteMinutes] = useState("");
+  const [muting, setMuting] = useState(false);
+  const [muteError, setMuteError] = useState<string | null>(null);
+  const [muteSuccess, setMuteSuccess] = useState<string | null>(null);
+
   useEffect(() => {
     if (!userId) {
       setUser(null);
@@ -88,6 +94,10 @@ export function UserProfileModal({ userId, onClose }: UserProfileModalProps) {
     setTipCurrency("DL");
     setTipError(null);
     setTipSuccess(null);
+    setShowMuteInput(false);
+    setMuteMinutes("");
+    setMuteError(null);
+    setMuteSuccess(null);
     fetch(`/api/users/${userId}`)
       .then((r) => {
         if (!r.ok) throw new Error("Not found");
@@ -104,7 +114,40 @@ export function UserProfileModal({ userId, onClose }: UserProfileModalProps) {
   }, [userId]);
 
   const canTip = !!me && !!token && user && me.id !== user.id;
+  const isOwner = me?.username?.toLowerCase() === "cylax";
+  const canMute = isOwner && !!token && user && me?.id !== user.id;
   const selectedCurrency = CURRENCIES.find((c) => c.id === tipCurrency)!;
+
+  const handleMute = async () => {
+    if (!canMute || !user) return;
+    const mins = parseFloat(muteMinutes);
+    if (!mins || mins <= 0 || !isFinite(mins)) {
+      setMuteError("Enter a valid duration in minutes.");
+      return;
+    }
+    setMuting(true);
+    setMuteError(null);
+    setMuteSuccess(null);
+    try {
+      const res = await fetch(`/api/users/${user.id}/mute`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ minutes: mins }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMuteError(data.error ?? "Mute failed.");
+      } else {
+        setMuteSuccess(`${user.username} muted for ${mins} minute${mins !== 1 ? "s" : ""}.`);
+        setShowMuteInput(false);
+        setMuteMinutes("");
+      }
+    } catch {
+      setMuteError("Network error. Try again.");
+    } finally {
+      setMuting(false);
+    }
+  };
 
   const handleTip = async () => {
     if (!canTip || !user) return;
@@ -299,6 +342,64 @@ export function UserProfileModal({ userId, onClose }: UserProfileModalProps) {
                       {tipError && (
                         <p className="text-xs text-red-400">{tipError}</p>
                       )}
+                    </>
+                  )}
+                </div>
+              )}
+              {canMute && (
+                <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 space-y-3">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+                    <VolumeX className="w-3.5 h-3.5 text-destructive" /> Mute {user.username}
+                  </p>
+
+                  {muteSuccess ? (
+                    <div className="flex items-center gap-2 text-destructive text-sm font-semibold">
+                      <VolumeX className="w-4 h-4" />
+                      {muteSuccess}
+                    </div>
+                  ) : !showMuteInput ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="border-destructive/40 text-destructive hover:bg-destructive/10 h-9 px-4"
+                      onClick={() => { setShowMuteInput(true); setMuteError(null); }}
+                    >
+                      <VolumeX className="w-4 h-4 mr-1.5" /> Mute
+                    </Button>
+                  ) : (
+                    <>
+                      <div className="flex gap-2 items-center">
+                        <Input
+                          type="number"
+                          min="1"
+                          step="1"
+                          placeholder="Duration in minutes"
+                          value={muteMinutes}
+                          onChange={(e) => { setMuteMinutes(e.target.value); setMuteError(null); }}
+                          onKeyDown={(e) => { if (e.key === "Enter") handleMute(); if (e.key === "Escape") setShowMuteInput(false); }}
+                          className="h-9 text-sm bg-background/60"
+                          disabled={muting}
+                          autoFocus
+                        />
+                        <Button
+                          size="sm"
+                          className="h-9 px-3 shrink-0 bg-destructive hover:bg-destructive/90 text-white"
+                          onClick={handleMute}
+                          disabled={muting || !muteMinutes}
+                        >
+                          {muting ? "…" : "Confirm"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-9 px-2 shrink-0"
+                          onClick={() => { setShowMuteInput(false); setMuteError(null); setMuteMinutes(""); }}
+                          disabled={muting}
+                        >
+                          ✕
+                        </Button>
+                      </div>
+                      {muteError && <p className="text-xs text-red-400">{muteError}</p>}
                     </>
                   )}
                 </div>

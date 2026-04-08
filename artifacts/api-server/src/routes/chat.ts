@@ -67,6 +67,22 @@ router.post("/chat/messages", requireAuth, async (req: any, res) => {
       res.status(429).json({ error: `Please wait ${remaining}s before sending another message.`, remaining });
       return;
     }
+
+    // Check if user is muted
+    const [userData] = await db.select({ mutedUntil: usersTable.mutedUntil })
+      .from(usersTable).where(eq(usersTable.id, req.user.id)).limit(1);
+    if (userData?.mutedUntil && new Date() < new Date(userData.mutedUntil)) {
+      const remainingMs = new Date(userData.mutedUntil).getTime() - now;
+      const remainingSecs = Math.ceil(remainingMs / 1000);
+      const mins = Math.floor(remainingSecs / 60);
+      const secs = remainingSecs % 60;
+      const timeStr = mins > 0
+        ? `${mins} minute${mins !== 1 ? "s" : ""} ${secs} second${secs !== 1 ? "s" : ""}`
+        : `${secs} second${secs !== 1 ? "s" : ""}`;
+      res.status(403).json({ error: `You have been muted for ${timeStr}.` });
+      return;
+    }
+
     lastMessageTime.set(req.user.id, now);
 
     const trimmed = message.trim();
