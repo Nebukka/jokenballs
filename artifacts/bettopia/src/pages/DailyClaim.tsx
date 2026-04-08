@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../hooks/use-toast";
-import { Gift, Star, Clock, CheckCircle2, Loader2, TrendingUp } from "lucide-react";
+import { useLocation } from "wouter";
+import { Gift, Star, Clock, CheckCircle2, Loader2, TrendingUp, ArrowLeft } from "lucide-react";
 import dlSrc from "@assets/dl_1775514218033.webp";
 
 interface LevelInfo {
@@ -60,6 +61,7 @@ const LEVELS = [
 export default function DailyClaim() {
   const { user, token, updateUser } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   const [status, setStatus] = useState<DailyStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -157,9 +159,17 @@ export default function DailyClaim() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
-      <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-        <Gift className="w-6 h-6 text-primary" /> Daily Case
-      </h1>
+      <div className="flex items-center gap-3">
+        <button
+          onClick={() => setLocation("/")}
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-white hover:bg-card border border-transparent hover:border-border transition-all"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+          <Gift className="w-6 h-6 text-primary" /> Daily Case
+        </h1>
+      </div>
 
       {/* Level Card */}
       <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
