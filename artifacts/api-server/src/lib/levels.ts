@@ -1,9 +1,11 @@
-// Threshold formula: floor(C * (1.08^n - 1))
-// C calibrated so Level 150 = exactly 10,000,000 DL wagered
-// Key milestones: Lv10≈112DL, Lv50≈4.4K, Lv100≈213K, Lv150≈10M
+// Threshold formula: floor(C * (K^n - 1))
+// Dual-anchored: Level 50 = 100,000 DL, Level 150 = 10,000,000 DL
+// Math: let x = K^50. Constraint ratio gives x^2+x+1=100 → x=(sqrt(397)-1)/2
+// Key milestones: Lv10≈6.7K, Lv30≈33K, Lv50≈100K, Lv100≈1M, Lv150≈10M
 
-const K = 1.08;
-const C = 10_000_000 / (Math.pow(K, 150) - 1);
+const x50 = (Math.sqrt(397) - 1) / 2; // K^50 exactly satisfying both anchors
+const K = Math.pow(x50, 1 / 50);
+const C = 100_000 / (x50 - 1);
 
 function threshold(n: number): number {
   return Math.floor(C * (Math.pow(K, n) - 1));
