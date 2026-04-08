@@ -44,6 +44,7 @@ import phoenixMantleSrc from "@assets/p_mantle_1775542738537.webp";
 import phoenixWingsSrc from "@assets/p_wings_1775542766026.webp";
 import dragonOfLegendSrc from "@assets/l_drag_1775619570342.webp";
 import soulforgeWingsSrc from "@assets/soulforge_1775619682749.webp";
+import oceansEternalWakeSrc from "@assets/occean's_eternal_wake_1775619718793.webp";
 
 export interface CatalogItem {
   id: string;
@@ -368,6 +369,13 @@ export const ITEMS_CATALOG: CatalogItem[] = [
     imageUrl: soulforgeWingsSrc,
     value: 45,
     color: "#29b6f6",
+  },
+  {
+    id: "occeans_eternal_wake",
+    name: "Occean's Eternal Wake",
+    imageUrl: oceansEternalWakeSrc,
+    value: 80,
+    color: "#00bcd4",
   },
 ];
 
