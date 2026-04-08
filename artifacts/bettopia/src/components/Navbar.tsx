@@ -100,8 +100,8 @@ export function Navbar({ sidebarOpen = true }: NavbarProps) {
             <button
               onClick={() => setWalletOpen(true)}
               title="Wallet"
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-primary flex items-center justify-center text-white font-bold text-lg hover:bg-primary/80 active:scale-95 transition-all shadow-md shadow-primary/30"
-              style={{ lineHeight: 1 }}
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-primary flex items-center justify-center text-white font-bold hover:bg-primary/80 active:scale-95 transition-all shadow-md shadow-primary/30"
+              style={{ fontSize: "22px", lineHeight: 1, paddingBottom: "1px" }}
             >
               +
             </button>
