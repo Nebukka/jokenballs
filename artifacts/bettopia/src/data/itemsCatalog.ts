@@ -50,6 +50,7 @@ import sandBlockSrc from "@assets/sand_block_1775619832644.webp";
 import sandcastleSrc from "@assets/sandcastle_1775619849193.webp";
 import phoenixPacifierSrc from "@assets/phoenix_pacifier_1775619864774.webp";
 import phoenixSwordSrc from "@assets/p_sword_1775619879406.webp";
+import summerSurpriseSrc from "@assets/summer_surprise_1775620006977.webp";
 
 export interface CatalogItem {
   id: string;
@@ -416,6 +417,13 @@ export const ITEMS_CATALOG: CatalogItem[] = [
     imageUrl: phoenixSwordSrc,
     value: 550,
     color: "#ef5350",
+  },
+  {
+    id: "summer_surprise",
+    name: "Summer Surprise",
+    imageUrl: summerSurpriseSrc,
+    value: 0.5,
+    color: "#1565c0",
   },
 ];
 
