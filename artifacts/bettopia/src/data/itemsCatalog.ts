@@ -49,6 +49,7 @@ import summerArtifactChestSrc from "@assets/summer_artifact_chest_1775619818188.
 import sandBlockSrc from "@assets/sand_block_1775619832644.webp";
 import sandcastleSrc from "@assets/sandcastle_1775619849193.webp";
 import phoenixPacifierSrc from "@assets/phoenix_pacifier_1775619864774.webp";
+import phoenixSwordSrc from "@assets/p_sword_1775619879406.webp";
 
 export interface CatalogItem {
   id: string;
@@ -408,6 +409,13 @@ export const ITEMS_CATALOG: CatalogItem[] = [
     imageUrl: phoenixPacifierSrc,
     value: 400,
     color: "#ff6f00",
+  },
+  {
+    id: "phoenix_sword",
+    name: "Phoenix Sword",
+    imageUrl: phoenixSwordSrc,
+    value: 550,
+    color: "#ef5350",
   },
 ];
 
