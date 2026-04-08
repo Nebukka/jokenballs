@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, usersTable, gameBetsTable } from "@workspace/db";
-import { desc, gte, sql } from "drizzle-orm";
+import { db, usersTable, gameBetsTable, racePayoutsTable, notificationsTable } from "@workspace/db";
+import { desc, gte, eq, sql } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -19,6 +19,64 @@ function getRaceWindow() {
     raceEnd = today9am;
   }
   return { raceStart, raceEnd };
+}
+
+async function payoutCompletedRace() {
+  const { raceStart } = getRaceWindow();
+
+  // The previous completed race started 24h before the current race start
+  const prevRaceStart = new Date(raceStart.getTime() - 24 * 60 * 60 * 1000);
+  const prevRaceEnd = raceStart;
+
+  // Check if it's already been paid out
+  const existing = await db
+    .select({ id: racePayoutsTable.id })
+    .from(racePayoutsTable)
+    .where(eq(racePayoutsTable.raceStartAt, prevRaceStart))
+    .limit(1);
+
+  if (existing.length > 0) return; // already paid
+
+  // Fetch top 10 for the completed race window
+  const rows = await db
+    .select({
+      userId: gameBetsTable.userId,
+      username: gameBetsTable.username,
+      wagered: sql<number>`sum(${gameBetsTable.amount})`.as("wagered"),
+    })
+    .from(gameBetsTable)
+    .where(
+      sql`${gameBetsTable.createdAt} >= ${prevRaceStart} AND ${gameBetsTable.createdAt} < ${prevRaceEnd}`
+    )
+    .groupBy(gameBetsTable.userId, gameBetsTable.username)
+    .orderBy(sql`wagered desc`)
+    .limit(10);
+
+  if (rows.length === 0) {
+    // No bets — still mark as paid so we don't retry
+    await db.insert(racePayoutsTable).values({ raceStartAt: prevRaceStart });
+    return;
+  }
+
+  // Credit each winner and send a notification
+  for (let i = 0; i < rows.length; i++) {
+    const prize = PRIZES[i] ?? 0;
+    if (prize <= 0) continue;
+    const row = rows[i];
+
+    await db.update(usersTable)
+      .set({ balance: sql`${usersTable.balance} + ${prize}` })
+      .where(eq(usersTable.id, row.userId));
+
+    await db.insert(notificationsTable).values({
+      userId: row.userId,
+      type: "tip",
+      message: `🏆 Daily Race reward: You finished #${i + 1} and received ${prize.toLocaleString()} DL!`,
+    });
+  }
+
+  // Record that this race has been paid out
+  await db.insert(racePayoutsTable).values({ raceStartAt: prevRaceStart });
 }
 
 router.get("/leaderboard", async (_req, res) => {
@@ -46,17 +104,23 @@ router.get("/leaderboard", async (_req, res) => {
 router.get("/leaderboard/daily-race", async (_req, res) => {
   try {
     res.set("Cache-Control", "no-store");
+
+    // Trigger payout for any completed race that hasn't been paid yet
+    await payoutCompletedRace();
+
     const { raceStart, raceEnd } = getRaceWindow();
 
     const rows = await db
       .select({
         userId: gameBetsTable.userId,
         username: gameBetsTable.username,
+        avatar: usersTable.avatar,
         wagered: sql<number>`sum(${gameBetsTable.amount})`.as("wagered"),
       })
       .from(gameBetsTable)
+      .leftJoin(usersTable, eq(usersTable.id, gameBetsTable.userId))
       .where(gte(gameBetsTable.createdAt, raceStart))
-      .groupBy(gameBetsTable.userId, gameBetsTable.username)
+      .groupBy(gameBetsTable.userId, gameBetsTable.username, usersTable.avatar)
       .orderBy(sql`wagered desc`)
       .limit(10);
 
@@ -64,6 +128,7 @@ router.get("/leaderboard/daily-race", async (_req, res) => {
       rank: i + 1,
       userId: String(row.userId),
       username: row.username,
+      avatar: row.avatar ?? undefined,
       wagered: Number(row.wagered ?? 0),
       prize: PRIZES[i] ?? 0,
     }));

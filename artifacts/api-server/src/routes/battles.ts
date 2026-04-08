@@ -24,13 +24,22 @@ function getTeamIndex(slotIndex: number, gameMode: string): number {
 }
 
 function rollItem(items: CaseItem[]): CaseItem {
-  const rand = Math.random() * 100;
+  const total = items.reduce((s, i) => s + i.chance, 0);
+  const rand = Math.random() * total;
   let cumulative = 0;
   for (const item of items) {
     cumulative += item.chance;
-    if (rand <= cumulative) return item;
+    if (rand < cumulative) return item;
   }
   return items[items.length - 1];
+}
+
+function pickRandomFromTied(totals: Record<number, number>): { winnerTeamIndex: number; isDraw: boolean } {
+  const max = Math.max(...Object.values(totals));
+  const tied = Object.keys(totals).map(Number).filter((k) => totals[k] === max);
+  const isDraw = tied.length > 1;
+  const winnerTeamIndex = tied[Math.floor(Math.random() * tied.length)];
+  return { winnerTeamIndex, isDraw };
 }
 
 function runBattle(players: BattlePlayer[], caseIds: number[], casesById: Record<number, any>, battleType = "normal"): {
@@ -38,6 +47,7 @@ function runBattle(players: BattlePlayer[], caseIds: number[], casesById: Record
   updatedPlayers: BattlePlayer[];
   winnerTeamIndex: number;
   winnerPlayer: BattlePlayer | undefined;
+  isDraw: boolean;
 } {
   const rounds: BattleRound[] = [];
   const playerTotals: Record<number, number> = {};
@@ -57,9 +67,9 @@ function runBattle(players: BattlePlayer[], caseIds: number[], casesById: Record
   }
 
   let winnerTeamIndex: number;
+  let isDraw: boolean;
 
   if (battleType === "top_pull") {
-    // Winner = team with the single highest item value across ALL rounds
     const playerBest: Record<number, number> = {};
     for (const round of rounds) {
       for (const res of round.results) {
@@ -70,9 +80,8 @@ function runBattle(players: BattlePlayer[], caseIds: number[], casesById: Record
     for (const p of players) {
       teamBest[p.teamIndex] = Math.max(teamBest[p.teamIndex] || 0, playerBest[p.userId] || 0);
     }
-    winnerTeamIndex = parseInt(Object.entries(teamBest).reduce((a, b) => (b[1] > a[1] ? b : a))[0]);
+    ({ winnerTeamIndex, isDraw } = pickRandomFromTied(teamBest));
   } else if (battleType === "terminal") {
-    // Winner = team with the highest item value in the LAST round only
     const lastRound = rounds[rounds.length - 1];
     const teamLast: Record<number, number> = {};
     for (const p of players) teamLast[p.teamIndex] = 0;
@@ -82,14 +91,13 @@ function runBattle(players: BattlePlayer[], caseIds: number[], casesById: Record
         if (player) teamLast[player.teamIndex] = Math.max(teamLast[player.teamIndex] || 0, res.item.value);
       }
     }
-    winnerTeamIndex = parseInt(Object.entries(teamLast).reduce((a, b) => (b[1] > a[1] ? b : a))[0]);
+    ({ winnerTeamIndex, isDraw } = pickRandomFromTied(teamLast));
   } else {
-    // Normal / shared: highest cumulative total wins
     const teamTotals: Record<number, number> = {};
     for (const p of players) {
       teamTotals[p.teamIndex] = (teamTotals[p.teamIndex] || 0) + (playerTotals[p.userId] || 0);
     }
-    winnerTeamIndex = parseInt(Object.entries(teamTotals).reduce((a, b) => (b[1] > a[1] ? b : a))[0]);
+    ({ winnerTeamIndex, isDraw } = pickRandomFromTied(teamTotals));
   }
 
   const updatedPlayers = players.map((p) => ({
@@ -101,7 +109,7 @@ function runBattle(players: BattlePlayer[], caseIds: number[], casesById: Record
   const winnerPlayer = updatedPlayers.find((p) => p.teamIndex === winnerTeamIndex && p.userId > 0)
     ?? updatedPlayers.find((p) => p.teamIndex === winnerTeamIndex);
 
-  return { rounds, updatedPlayers, winnerTeamIndex, winnerPlayer };
+  return { rounds, updatedPlayers, winnerTeamIndex, winnerPlayer, isDraw };
 }
 
 async function payWinners(updatedPlayers: BattlePlayer[], winnerTeamIndex: number, totalPrize: number) {
@@ -161,6 +169,7 @@ function formatBattle(b: any, cases: any[]) {
     totalValue: b.totalValue,
     isShared: b.isShared ?? false,
     battleType: b.battleType ?? "normal",
+    isDraw: b.isDraw ?? false,
     winnerId: b.winnerId ? String(b.winnerId) : undefined,
     winnerTeamIndex: b.winnerTeamIndex ?? undefined,
     rounds: (b.rounds as BattleRound[]) || [],
@@ -246,7 +255,7 @@ router.post("/battles", requireAuth, async (req: any, res) => {
 
     // If all slots filled (creator + bots = maxPlayers), run immediately
     if (players.length === modeConfig.maxPlayers) {
-      const { rounds, updatedPlayers, winnerTeamIndex, winnerPlayer } = runBattle(players, numericCaseIds, casesById, effectiveBattleType);
+      const { rounds, updatedPlayers, winnerTeamIndex, winnerPlayer, isDraw } = runBattle(players, numericCaseIds, casesById, effectiveBattleType);
       const totalPrize = costPerPlayer * modeConfig.maxPlayers;
       if (effectiveBattleType === "shared") {
         await payShared(updatedPlayers, totalPrize);
@@ -262,6 +271,7 @@ router.post("/battles", requireAuth, async (req: any, res) => {
         gameMode,
         battleType: effectiveBattleType,
         status: "completed",
+        isDraw,
         winnerId: effectiveBattleType === "shared" ? undefined : (winnerPlayer?.userId && winnerPlayer.userId > 0 ? winnerPlayer.userId : undefined),
         winnerTeamIndex: effectiveBattleType === "shared" ? undefined : winnerTeamIndex,
         rounds,
@@ -332,7 +342,7 @@ router.post("/battles/:id/join", requireAuth, async (req: any, res) => {
     const effectiveBattleType = battle.battleType ?? (battle.isShared ? "shared" : "normal");
     if (players.length === battle.maxPlayers) {
       const sortedPlayers = [...players].sort((a, b) => (a.slotIndex ?? 0) - (b.slotIndex ?? 0));
-      const { rounds, updatedPlayers, winnerTeamIndex, winnerPlayer } = runBattle(sortedPlayers, caseIds, casesById, effectiveBattleType);
+      const { rounds, updatedPlayers, winnerTeamIndex, winnerPlayer, isDraw } = runBattle(sortedPlayers, caseIds, casesById, effectiveBattleType);
       const totalPrize = costPerPlayer * battle.maxPlayers;
       if (effectiveBattleType === "shared") {
         await payShared(updatedPlayers, totalPrize);
@@ -343,6 +353,7 @@ router.post("/battles/:id/join", requireAuth, async (req: any, res) => {
       [updatedBattle] = await db.update(battlesTable).set({
         players: updatedPlayers,
         status: "completed",
+        isDraw,
         winnerId: effectiveBattleType === "shared" ? undefined : (winnerPlayer?.userId && winnerPlayer.userId > 0 ? winnerPlayer.userId : undefined),
         winnerTeamIndex: effectiveBattleType === "shared" ? undefined : winnerTeamIndex,
         rounds,
@@ -453,7 +464,7 @@ router.post("/battles/:id/add-bot", requireAuth, async (req: any, res) => {
     if (players.length === battle.maxPlayers) {
       // All slots filled — run immediately
       const sortedPlayers = [...players].sort((a, b) => (a.slotIndex ?? 0) - (b.slotIndex ?? 0));
-      const { rounds, updatedPlayers, winnerTeamIndex, winnerPlayer } = runBattle(sortedPlayers, caseIds, casesById);
+      const { rounds, updatedPlayers, winnerTeamIndex, winnerPlayer, isDraw } = runBattle(sortedPlayers, caseIds, casesById);
       const costPerPlayer = battle.totalValue;
       const totalPrize = costPerPlayer * battle.maxPlayers;
       await payWinners(updatedPlayers, winnerTeamIndex, totalPrize);
@@ -461,6 +472,7 @@ router.post("/battles/:id/add-bot", requireAuth, async (req: any, res) => {
       [updatedBattle] = await db.update(battlesTable).set({
         players: updatedPlayers,
         status: "completed",
+        isDraw,
         winnerId: winnerPlayer?.userId && winnerPlayer.userId > 0 ? winnerPlayer.userId : undefined,
         winnerTeamIndex,
         rounds,

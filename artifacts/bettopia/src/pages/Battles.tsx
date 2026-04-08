@@ -9,19 +9,20 @@ import { Badge } from "../components/ui/badge";
 import { useToast } from "../hooks/use-toast";
 import { Swords, Plus, Users, Radio, Trophy, Eye, X, Copy, ArrowLeft, Star, Lock } from "lucide-react";
 import { GemIcon } from "../components/GemIcon";
-import dlIconSrc from "@assets/dl_1775529914183.webp";
+import { useCurrency } from "../contexts/CurrencyContext";
 import { BattleScreen } from "../components/BattleScreen";
 
 export default function Battles() {
   const { data: battles = [], isLoading } = useGetBattles({
     query: {
-      refetchInterval: 1500,
+      refetchInterval: 3000,
       refetchIntervalInBackground: true,
     }
   });
   const { data: cases = [] } = useGetCases();
   const { user, refreshUser } = useAuth();
   const { toast } = useToast();
+  const { formatBalance } = useCurrency();
 
   const createMutation = useCreateBattle();
   const joinMutation = useJoinBattle();
@@ -139,7 +140,7 @@ export default function Battles() {
       return;
     }
     if (user.balance < cost) {
-      toast({ title: "Insufficient balance", description: <span className="flex items-center gap-1">You need {cost.toLocaleString()} <img src={dlIconSrc} alt="DL" style={{ width: 14, height: 14, objectFit: "contain", imageRendering: "pixelated" }} /> to join.</span>, variant: "destructive" });
+      toast({ title: "Insufficient balance", description: <span className="flex items-center gap-1">You need {formatBalance(cost)} <GemIcon size={14} /> to join.</span>, variant: "destructive" });
       return;
     }
     setSpectatingBattleId(null);
@@ -226,20 +227,22 @@ export default function Battles() {
           />
         ) : (
           <>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Swords className="text-primary w-8 h-8" />
-                <h1 className="text-3xl font-bold">Case Battles</h1>
-                <div className="flex items-center gap-1.5 bg-green-500/10 border border-green-500/30 px-2 py-1 rounded-full">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <Swords className="text-primary w-6 h-6 sm:w-8 sm:h-8 flex-shrink-0" />
+                <h1 className="text-xl sm:text-3xl font-bold truncate">Case Battles</h1>
+                <div className="flex items-center gap-1.5 bg-green-500/10 border border-green-500/30 px-2 py-1 rounded-full flex-shrink-0">
                   <Radio className="w-3 h-3 text-green-400 animate-pulse" />
                   <span className="text-green-400 text-xs font-semibold">LIVE</span>
                 </div>
               </div>
               <Button
                 onClick={() => setCreateDialogOpen(true)}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 flex-shrink-0"
+                size="sm"
               >
-                <Plus className="w-4 h-4" /> Create Battle
+                <Plus className="w-4 h-4" />
+                <span className="hidden sm:inline">Create Battle</span>
               </Button>
             </div>
 
@@ -321,6 +324,7 @@ function CreateBattleView({
   const [caseCategory, setCaseCategory] = useState<"original" | "community" | "favourite">("original");
   const [pendingCase, setPendingCase] = useState<any>(null);
   const [pendingQty, setPendingQty] = useState(1);
+  const { formatBalance } = useCurrency();
 
   const favouriteIds = (() => {
     try {
@@ -357,7 +361,7 @@ function CreateBattleView({
         </button>
         <h1 className="text-2xl font-bold">{isModifyMode ? "Modify Battle" : "Create case battle"}</h1>
         <div className="text-sm text-muted-foreground flex items-center gap-1.5">
-          Cost: <span className="font-bold text-primary">{totalCost.toLocaleString()}</span> <GemIcon size={13} />
+          Cost: <span className="font-bold text-primary">{formatBalance(totalCost)}</span> <GemIcon size={13} />
         </div>
       </div>
 
@@ -394,7 +398,7 @@ function CreateBattleView({
                     </div>
                   </div>
                   <div className="text-xs font-semibold text-center px-1 leading-tight truncate w-full text-center">{c?.name ?? cid}</div>
-                  <div className="text-xs text-primary flex items-center gap-0.5">{((c?.price ?? 0) * count).toLocaleString()} <GemIcon size={9} /></div>
+                  <div className="text-xs text-primary flex items-center gap-0.5">{formatBalance((c?.price ?? 0) * count)} <GemIcon size={9} /></div>
                   {/* Controls on hover */}
                   <div className="absolute inset-0 hidden group-hover:flex items-end justify-between p-1 bg-black/10">
                     {/* Remove one */}
@@ -515,7 +519,7 @@ function CreateBattleView({
                         </div>
                         <div className="text-xs text-muted-foreground">{c.items?.length ?? 0} items{c.createdByName ? ` · by ${c.createdByName}` : ""}</div>
                       </div>
-                      <div className="text-primary font-mono text-sm font-bold flex items-center gap-1">{c.price?.toLocaleString()} <GemIcon size={11} /></div>
+                      <div className="text-primary font-mono text-sm font-bold flex items-center gap-1">{formatBalance(c.price ?? 0)} <GemIcon size={11} /></div>
                     </button>
                   );
                 })
@@ -528,7 +532,7 @@ function CreateBattleView({
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold text-sm truncate">{pendingCase.name}</div>
                   <div className="text-xs text-primary flex items-center gap-1">
-                    {(pendingCase.price * pendingQty).toLocaleString()} <GemIcon size={9} /> total
+                    {formatBalance(pendingCase.price * pendingQty)} <GemIcon size={9} /> total
                   </div>
                 </div>
                 {/* Quantity controls */}
@@ -634,6 +638,7 @@ function SpectatorLobby({ battle, userId, joinPending, onJoin, onClose }: {
   onJoin: () => void;
   onClose: () => void;
 }) {
+  const { formatBalance } = useCurrency();
   const filledSlots = battle.players.length;
   const totalSlots = battle.maxPlayers;
   const alreadyJoined = battle.players.some((p: any) => p.userId === String(userId));
@@ -668,7 +673,7 @@ function SpectatorLobby({ battle, userId, joinPending, onJoin, onClose }: {
         <div className="text-sm text-muted-foreground">
           {battle.cases?.map((c: any) => c?.name).filter(Boolean).join(" + ") || "Unknown Case"}
         </div>
-        <div className="text-primary font-bold text-lg flex items-center gap-1.5">{prizePool.toLocaleString()} <GemIcon size={14} /> Prize Pool</div>
+        <div className="text-primary font-bold text-lg flex items-center gap-1.5">{formatBalance(prizePool)} <GemIcon size={14} /> Prize Pool</div>
       </div>
 
       {/* Player slots */}
@@ -728,7 +733,7 @@ function SpectatorLobby({ battle, userId, joinPending, onJoin, onClose }: {
             disabled={joinPending}
             className="bg-primary hover:bg-primary/90 font-bold px-10 py-3 text-base"
           >
-            {joinPending ? "Joining..." : <>{`Join for ${(battle.totalValue ?? 0).toLocaleString()} `}<GemIcon size={14} className="-mt-0.5" /></>}
+            {joinPending ? "Joining..." : <>{`Join for ${formatBalance(battle.totalValue ?? 0)} `}<GemIcon size={14} className="-mt-0.5" /></>}
           </Button>
         ) : (
           <div className="text-green-400 text-sm font-semibold flex items-center gap-2">
@@ -757,6 +762,7 @@ function BattleCard({ battle, onJoin, onSpectate, onView, joinPending, alreadyJo
   userId?: number;
   readonly?: boolean;
 }) {
+  const { formatBalance } = useCurrency();
   const isWaiting = battle.status === "waiting";
   const isCompleted = battle.status === "completed";
   const isMine = battle.players.some((p: any) => p.userId === String(userId));
@@ -776,7 +782,7 @@ function BattleCard({ battle, onJoin, onSpectate, onView, joinPending, alreadyJo
       <CardContent className="p-0 flex flex-col md:flex-row items-stretch">
         {/* Left: prize + case */}
         <div className="p-5 md:w-44 text-center flex flex-col items-center justify-center bg-background/50 border-b md:border-b-0 md:border-r border-border gap-1">
-          <div className="text-lg font-bold text-primary flex items-center justify-center gap-1">{prizePool.toLocaleString()} <GemIcon size={14} /></div>
+          <div className="text-lg font-bold text-primary flex items-center justify-center gap-1">{formatBalance(prizePool)} <GemIcon size={14} /></div>
           <div className="text-xs text-muted-foreground">Prize Pool</div>
           <div className="flex flex-wrap gap-1 justify-center mt-1">
             {battle.gameMode && (
@@ -832,7 +838,7 @@ function BattleCard({ battle, onJoin, onSpectate, onView, joinPending, alreadyJo
                   {player ? player.username : <span className="text-muted-foreground/40 italic text-xs">Open</span>}
                 </div>
                 {player && isCompleted && (
-                  <div className="text-xs text-muted-foreground flex items-center gap-0.5">{player.totalValue?.toLocaleString() ?? 0} <GemIcon size={10} /></div>
+                  <div className="text-xs text-muted-foreground flex items-center gap-0.5">{formatBalance(player.totalValue ?? 0)} <GemIcon size={10} /></div>
                 )}
                 {isWinnerSlot && (
                   <Badge className="text-xs bg-yellow-400/15 text-yellow-300 border-yellow-400/40 px-1.5">🏆 Win</Badge>

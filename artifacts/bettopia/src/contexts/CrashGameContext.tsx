@@ -1,6 +1,52 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "./AuthContext";
 
+function playCrashCashoutSound() {
+  try {
+    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const now = ctx.currentTime;
+    // Rising whoosh — the escape
+    const bufSize = Math.floor(ctx.sampleRate * 0.18);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) d[i] = (Math.random() * 2 - 1) * (i / bufSize);
+    const whoosh = ctx.createBufferSource(); whoosh.buffer = buf;
+    const whooshFilter = ctx.createBiquadFilter(); whooshFilter.type = "bandpass";
+    whooshFilter.frequency.setValueAtTime(800, now); whooshFilter.frequency.exponentialRampToValueAtTime(4200, now + 0.16);
+    const whooshGain = ctx.createGain(); whooshGain.gain.setValueAtTime(0.28, now); whooshGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    whoosh.connect(whooshFilter); whooshFilter.connect(whooshGain); whooshGain.connect(ctx.destination);
+    whoosh.start(now); whoosh.stop(now + 0.2);
+    // Bright coin arpeggio — reward hits
+    [659, 880, 1109, 1319, 1760].forEach((freq, i) => {
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + 0.10 + i * 0.055);
+      gain.gain.setValueAtTime(0, now + 0.10 + i * 0.055);
+      gain.gain.linearRampToValueAtTime(0.20, now + 0.10 + i * 0.055 + 0.010);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.10 + i * 0.055 + 0.22);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + 0.10 + i * 0.055); osc.stop(now + 0.10 + i * 0.055 + 0.26);
+    });
+    // Heavy bass thud — weight and satisfaction
+    const boom = ctx.createOscillator(); boom.type = "sine";
+    boom.frequency.setValueAtTime(140, now + 0.10); boom.frequency.exponentialRampToValueAtTime(38, now + 0.30);
+    const boomGain = ctx.createGain();
+    boomGain.gain.setValueAtTime(0.55, now + 0.10); boomGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+    boom.connect(boomGain); boomGain.connect(ctx.destination);
+    boom.start(now + 0.10); boom.stop(now + 0.40);
+    // Shimmer tail — bright resolution chord
+    [659, 880, 1109].forEach((freq) => {
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = "sine"; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, now + 0.42);
+      gain.gain.linearRampToValueAtTime(0.10, now + 0.45);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + 0.42); osc.stop(now + 1.05);
+    });
+  } catch (_) {}
+}
+
 export type CrashPhase = "cooldown" | "playing" | "crashed";
 
 export interface ActiveBet {
@@ -129,6 +175,7 @@ export function CrashGameProvider({ children }: { children: React.ReactNode }) {
         state.cashedOut   = true;
         state.cashedOutAt = cashMult;
         setCashedOutAt(cashMult);
+        playCrashCashoutSound();
       }
 
       // Crash check
@@ -214,6 +261,7 @@ export function CrashGameProvider({ children }: { children: React.ReactNode }) {
     state.cashedOut   = true;
     state.cashedOutAt = m;
     setCashedOutAt(m);
+    playCrashCashoutSound();
   }, []);
 
   return (

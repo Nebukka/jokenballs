@@ -3,8 +3,6 @@ import heroCharSrc from "@assets/set_1775523134325.png";
 import caseBattleSrc from "@assets/casebattle_1775523643333.png";
 import treasureChestSrc from "@assets/treasure_chest_1775523748232.webp";
 import blueGemLockSrc from "@assets/blue_gem_lock_1775524290398.webp";
-import dlIconSrc from "@assets/dl_1775524826427.webp";
-import dlBetIconSrc from "@assets/dl_1775529914183.webp";
 import raceCharSrc from "@assets/set_(1)_1775524992049.png";
 import raceChar2Src from "@assets/set_(2)_1775525312705.png";
 import raceChar3Src from "@assets/set_(3)_1775525462665.png";
@@ -12,9 +10,13 @@ import { Layout } from "../components/Layout";
 import { Link } from "wouter";
 import { Button } from "../components/ui/button";
 import { useAuth } from "../contexts/AuthContext";
+import { useCurrency } from "../contexts/CurrencyContext";
+import { GemIcon } from "../components/GemIcon";
 import { Card, CardContent } from "../components/ui/card";
 import { Trophy, Gift, Users, Coins, Box, Swords, TrendingUp, Target, Zap, Crosshair, History } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { UserAvatar } from "../components/UserAvatar";
+import { UserProfileModal } from "../components/UserProfileModal";
 
 const BASE_URL = import.meta.env.BASE_URL ?? "/";
 
@@ -49,6 +51,7 @@ interface DailyRaceEntry {
   rank: number;
   userId: string;
   username: string;
+  avatar?: string;
   wagered: number;
   prize: number;
 }
@@ -70,22 +73,15 @@ const RANK_COLORS: Record<number, string> = { 1: "#f59e0b", 2: "#94a3b8", 3: "#c
 const RANK_BG: Record<number, string> = { 1: "rgba(245,158,11,0.08)", 2: "rgba(148,163,184,0.06)", 3: "rgba(205,127,50,0.06)" };
 const RACE_PRIZES = [300, 200, 100, 75, 75, 50, 50, 50, 50, 50];
 
-function GemIcon({ size = 14 }: { size?: number }) {
-  return (
-    <img
-      src={`${BASE_URL}dl_1775514218033.webp`}
-      alt="gem"
-      style={{ width: size, height: size, display: "inline-block", verticalAlign: "middle", flexShrink: 0 }}
-    />
-  );
-}
 
 export default function Home() {
   const { user } = useAuth();
+  const { formatBalance } = useCurrency();
   const [recentBets, setRecentBets] = useState<RecentBet[]>([]);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [raceData, setRaceData] = useState<DailyRaceData | null>(null);
   const [countdown, setCountdown] = useState("");
+  const [profileUserId, setProfileUserId] = useState<string | null>(null);
 
   const fetchBets = async () => {
     try {
@@ -128,6 +124,7 @@ export default function Home() {
   }, [raceData?.endsAt]);
 
   return (
+    <>
     <Layout>
       <div className="max-w-6xl mx-auto space-y-12">
         {/* Hero */}
@@ -441,13 +438,19 @@ export default function Home() {
                   <div className="flex items-center gap-2 min-w-0">
                     {entry ? (
                       <>
-                        <div
-                          className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black flex-shrink-0"
-                          style={{ backgroundColor: (rankColor ?? "#6b7280") + "33", color: rankColor ?? "#9ca3af" }}
+                        <button
+                          onClick={() => setProfileUserId(entry.userId)}
+                          className="flex-shrink-0 rounded-full transition-opacity hover:opacity-80"
+                          style={{ outline: `2px solid ${(rankColor ?? "#6b7280")}44` }}
                         >
-                          {entry.username.charAt(0).toUpperCase()}
-                        </div>
-                        <span className="font-semibold truncate text-sm">{entry.username}</span>
+                          <UserAvatar avatar={entry.avatar} size={28} />
+                        </button>
+                        <button
+                          onClick={() => setProfileUserId(entry.userId)}
+                          className="font-semibold truncate text-sm text-left hover:underline hover:text-primary transition-colors"
+                        >
+                          {entry.username}
+                        </button>
                       </>
                     ) : (
                       <>
@@ -462,16 +465,16 @@ export default function Home() {
                   <div className="text-right text-sm font-semibold text-muted-foreground flex items-center justify-end gap-1">
                     {entry ? (
                       <>
-                        {entry.wagered.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                        <img src={dlIconSrc} alt="DL" style={{ width: 16, height: 16, objectFit: "contain", imageRendering: "pixelated" }} />
+                        {formatBalance(entry.wagered)}
+                        <GemIcon size={16} />
                       </>
                     ) : (
                       <span className="text-muted-foreground/20">—</span>
                     )}
                   </div>
                   <div className="text-right font-bold text-sm flex items-center justify-end gap-1" style={{ color: entry ? (rankColor ?? "#9ca3af") : "#4b5563" }}>
-                    +{prize}
-                    <img src={dlIconSrc} alt="DL" style={{ width: 16, height: 16, objectFit: "contain", imageRendering: "pixelated", opacity: entry ? 1 : 0.3 }} />
+                    +{formatBalance(prize)}
+                    <GemIcon size={16} className={entry ? "" : "opacity-30"} />
                   </div>
                 </div>
               );
@@ -527,10 +530,10 @@ export default function Home() {
                       </div>
                       <div className="hidden sm:block text-xs text-muted-foreground/60 truncate pr-4">{bet.detail ?? "—"}</div>
                       <div className="text-right text-xs font-semibold text-muted-foreground flex items-center justify-end gap-0.5">
-                        {bet.amount.toLocaleString()} <img src={dlBetIconSrc} alt="DL" style={{ width: 14, height: 14, objectFit: "contain", imageRendering: "pixelated" }} />
+                        {formatBalance(bet.amount)} <GemIcon size={14} />
                       </div>
                       <div className={`text-right text-sm font-bold flex items-center justify-end gap-0.5 ${won ? "text-green-400" : "text-red-400"}`}>
-                        {won ? "+" : ""}{bet.profit.toLocaleString()} <img src={dlBetIconSrc} alt="DL" style={{ width: 14, height: 14, objectFit: "contain", imageRendering: "pixelated" }} />
+                        {won ? "+" : ""}{formatBalance(bet.profit)} <GemIcon size={14} />
                       </div>
                     </motion.div>
                   );
@@ -542,5 +545,9 @@ export default function Home() {
 
       </div>
     </Layout>
+    {profileUserId && (
+      <UserProfileModal userId={profileUserId} onClose={() => setProfileUserId(null)} />
+    )}
+    </>
   );
 }

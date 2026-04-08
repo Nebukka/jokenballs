@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, crashHistoryTable, minesGamesTable, usersTable, gameBetsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { requireAuth } from "./auth";
+import { getLevelForWagered } from "../lib/levels";
 
 const router: IRouter = Router();
 
@@ -34,9 +35,11 @@ router.post("/crash/play", requireAuth, async (req: any, res) => {
     }
     
     const newBalance = req.user.balance - amount + (cashedOut ? amount * cashoutMultiplier : 0);
+    const newTotalWageredCrash = req.user.totalWagered + amount;
     await db.update(usersTable).set({
       balance: newBalance,
-      totalWagered: req.user.totalWagered + amount,
+      totalWagered: newTotalWageredCrash,
+      level: getLevelForWagered(newTotalWageredCrash),
     }).where(eq(usersTable.id, req.user.id));
 
     await db.insert(gameBetsTable).values({
@@ -90,10 +93,11 @@ router.post("/limbo/play", requireAuth, async (req: any, res) => {
     const win = result >= targetMultiplier;
     const profit = win ? amount * targetMultiplier - amount : -amount;
     const newBalance = req.user.balance + profit;
-    
+    const newTotalWageredLimbo = req.user.totalWagered + amount;
     await db.update(usersTable).set({
       balance: newBalance,
-      totalWagered: req.user.totalWagered + amount,
+      totalWagered: newTotalWageredLimbo,
+      level: getLevelForWagered(newTotalWageredLimbo),
     }).where(eq(usersTable.id, req.user.id));
 
     await db.insert(gameBetsTable).values({
@@ -130,9 +134,11 @@ router.post("/mines/start", requireAuth, async (req: any, res) => {
       return;
     }
     // Deduct bet immediately
+    const newTotalWageredMines = req.user.totalWagered + amount;
     await db.update(usersTable).set({
       balance: req.user.balance - amount,
-      totalWagered: req.user.totalWagered + amount,
+      totalWagered: newTotalWageredMines,
+      level: getLevelForWagered(newTotalWageredMines),
     }).where(eq(usersTable.id, req.user.id));
     
     // Generate mine positions

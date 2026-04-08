@@ -1,6 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
-import { useGetChatMessages, useSendChatMessage } from "@workspace/api-client-react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useGetChatMessages, useSendChatMessage, getGetChatMessagesQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
+import { useSSE } from "../contexts/SSEContext";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
@@ -8,54 +10,187 @@ import { Send, X } from "lucide-react";
 import { Link } from "wouter";
 import { UserAvatar } from "./UserAvatar";
 import { UserProfileModal } from "./UserProfileModal";
+import { useToast } from "../hooks/use-toast";
+
+import { getTierColor } from "../lib/tierColor";
 
 interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
 }
 
+function renderMessageWithMentions(
+  text: string,
+  onMentionClick: (username: string) => void
+): React.ReactNode[] {
+  const parts = text.split(/(@[a-zA-Z0-9_]+)/g);
+  return parts.map((part, i) => {
+    if (/^@[a-zA-Z0-9_]+$/.test(part)) {
+      const username = part.slice(1);
+      return (
+        <button
+          key={i}
+          onClick={() => onMentionClick(username)}
+          className="font-bold transition-all duration-150 hover:opacity-80"
+          style={{
+            color: "#ffffff",
+            textShadow: "0 0 5px rgba(255,255,255,0.35), 0 0 10px rgba(255,255,255,0.15)",
+          }}
+        >
+          {part}
+        </button>
+      );
+    }
+    return <React.Fragment key={i}>{part}</React.Fragment>;
+  });
+}
+
+// Generate a stable session ID for this browser session
+function getSessionId(): string {
+  const key = "__ct_sid";
+  let id = sessionStorage.getItem(key);
+  if (!id) {
+    id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    sessionStorage.setItem(key, id);
+  }
+  return id;
+}
+
 export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [message, setMessage] = useState("");
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const [onlineCount, setOnlineCount] = useState(1);
+
+  const { on } = useSSE();
 
   const { data: messages = [] } = useGetChatMessages({
     query: {
-      refetchInterval: 1500,
-      refetchIntervalInBackground: true,
+      refetchInterval: 30_000,
+      refetchIntervalInBackground: false,
     }
   });
 
-  const onlineCount = React.useMemo(() => {
-    const unique = new Set(messages.slice(-50).map((m) => m.username));
-    return Math.max(unique.size, 1);
-  }, [messages]);
+  // Receive new chat messages instantly via SSE
+  useEffect(() => {
+    const queryKey = getGetChatMessagesQueryKey();
+    const unsub = on("chat_message", (msg: any) => {
+      queryClient.setQueryData(queryKey, (old: any[] = []) => {
+        // Avoid duplicates (optimistic + SSE both arrive)
+        if (old.some((m) => m.id === msg.id)) return old;
+        return [...old, msg];
+      });
+    });
+    return unsub;
+  }, [on, queryClient]);
+
+  // Heartbeat: ping the server every 30 s to register this session as online
+  useEffect(() => {
+    const sessionId = getSessionId();
+    const beat = async () => {
+      try {
+        const res = await fetch("/api/presence/heartbeat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setOnlineCount(Math.max(1, data.count));
+        }
+      } catch {}
+    };
+    beat(); // fire immediately
+    const id = setInterval(beat, 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   const sendMessage = useSendChatMessage();
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => {
+        if (prev <= 1) { clearInterval(timer); return 0; }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!message.trim() || !user) return;
+    if (cooldown > 0) {
+      toast({
+        title: `Cooldown for ${cooldown} second${cooldown !== 1 ? "s" : ""}`,
+        variant: "destructive",
+        duration: 2000,
+      });
+      return;
+    }
+    const trimmed = message.trim();
 
-    sendMessage.mutate({ data: { message: message.trim() } }, {
-      onSuccess: () => {
-        setMessage("");
-      }
+    const isCommand = trimmed.startsWith("/");
+    if (!isCommand) {
+      const optimisticMsg = {
+        id: `optimistic-${Date.now()}`,
+        userId: user.id,
+        username: user.username,
+        avatar: (user as any).avatar ?? undefined,
+        message: trimmed,
+        createdAt: new Date().toISOString(),
+      };
+      const queryKey = getGetChatMessagesQueryKey();
+      queryClient.setQueryData(queryKey, (old: any[] = []) => [...old, optimisticMsg]);
+      setMessage("");
+    }
+
+    sendMessage.mutate({ data: { message: trimmed } }, {
+      onSuccess: (data: any) => {
+        if (isCommand) setMessage("");
+        if (data?.system) {
+          toast({ title: data.message, duration: 4000 });
+        } else {
+          setCooldown(5);
+          queryClient.invalidateQueries({ queryKey: getGetChatMessagesQueryKey() });
+        }
+      },
+      onError: (err: any) => {
+        if (!isCommand) {
+          queryClient.invalidateQueries({ queryKey: getGetChatMessagesQueryKey() });
+          setMessage(trimmed);
+        }
+        const msg = err?.response?.data?.error ?? err?.message ?? "Failed to send.";
+        toast({ title: msg, variant: "destructive", duration: 3000 });
+      },
     });
   };
 
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  const handleMentionClick = useCallback(async (username: string) => {
+    try {
+      const res = await fetch(`/api/users/by-username/${encodeURIComponent(username)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.id) setProfileUserId(data.id);
+    } catch {
+      // ignore
     }
+  }, []);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   if (!isOpen) return null;
 
   return (
     <>
-      <aside className="w-72 border-r border-sidebar-border bg-sidebar flex flex-col h-[100dvh] fixed left-0 top-0 bottom-0 z-40">
+      <aside className="w-full sm:w-72 border-r border-sidebar-border bg-sidebar flex flex-col h-[100dvh] fixed left-0 top-0 bottom-0 z-[60]">
         <div className="p-4 border-b border-sidebar-border flex items-center justify-between">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="font-bold text-lg text-primary">Live Chat</h2>
@@ -79,7 +214,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
           </Button>
         </div>
 
-        <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+        <ScrollArea className="flex-1 p-4">
           <div className="space-y-4">
             {messages.length === 0 && (
               <p className="text-xs text-muted-foreground/50 text-center py-4">No messages yet. Say hi!</p>
@@ -92,11 +227,23 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
                 <div key={msg.id} className="text-lg">
                   <div className="flex items-start gap-2">
                     <button
-                      className="w-7 h-7 rounded-full overflow-hidden border border-border/50 flex-shrink-0 mt-0.5 cursor-pointer hover:ring-2 hover:ring-primary/50 transition-all"
+                      className={`relative w-7 h-7 rounded-full overflow-visible flex-shrink-0 mt-0.5 cursor-pointer transition-all${(msg as any).level >= 100 ? " avatar-tier-glow" : ""}`}
+                      style={{ "--glow-color": `${getTierColor((msg as any).level ?? 1)}88` } as React.CSSProperties}
                       onClick={() => setProfileUserId(uid)}
                       title={`View ${msg.username}'s profile`}
                     >
-                      <UserAvatar avatar={(msg as any).avatar} size={28} />
+                      <div
+                        className="w-7 h-7 rounded-full overflow-hidden border-2"
+                        style={{ borderColor: getTierColor((msg as any).level ?? 1) }}
+                      >
+                        <UserAvatar avatar={(msg as any).avatar} size={28} />
+                      </div>
+                      <span
+                        className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full text-[7px] font-black flex items-center justify-center border border-background"
+                        style={{ background: getTierColor((msg as any).level ?? 1), color: (msg as any).level >= 150 ? "#000" : "#fff" }}
+                      >
+                        {(msg as any).level ?? 1}
+                      </span>
                     </button>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1 mb-0.5">
@@ -113,27 +260,37 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
                         </span>
                         <span className="text-base text-muted-foreground/50 flex-shrink-0">{time}</span>
                       </div>
-                      <p className="text-muted-foreground break-words">{msg.message}</p>
+                      <p className="text-muted-foreground break-words">
+                        {renderMessageWithMentions(msg.message, handleMentionClick)}
+                      </p>
                     </div>
                   </div>
                 </div>
               );
             })}
+            <div ref={bottomRef} />
           </div>
         </ScrollArea>
 
-        <div className="p-4 border-t border-sidebar-border">
+        <div className="p-4 border-t border-sidebar-border" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
           {user ? (
             <form onSubmit={handleSend} className="flex gap-2">
               <Input
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Say something..."
-                className="flex-1 bg-input/50"
+                className="flex-1 bg-input/50 text-base"
                 maxLength={200}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
               />
-              <Button type="submit" size="icon" disabled={!message.trim() || sendMessage.isPending}>
-                <Send className="h-4 w-4" />
+              <Button type="submit" size="icon" disabled={!message.trim() || sendMessage.isPending || cooldown > 0} className="relative shrink-0 h-10 w-10">
+                {cooldown > 0 ? (
+                  <span className="text-xs font-bold">{cooldown}</span>
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
               </Button>
             </form>
           ) : (

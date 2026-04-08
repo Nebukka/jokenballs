@@ -42,6 +42,20 @@ import neptunesPendantSrc from "@assets/neptunes_pendant_1775542688441.webp";
 import phoenixFeetSrc from "@assets/phoenix_feet_1775542710878.webp";
 import phoenixMantleSrc from "@assets/p_mantle_1775542738537.webp";
 import phoenixWingsSrc from "@assets/p_wings_1775542766026.webp";
+import dragonOfLegendSrc from "@assets/l_drag_1775619570342.webp";
+import soulforgeWingsSrc from "@assets/soulforge_1775619682749.webp";
+import oceansEternalWakeSrc from "@assets/occean's_eternal_wake_1775619718793.webp";
+import summerArtifactChestSrc from "@assets/summer_artifact_chest_1775619818188.webp";
+import sandBlockSrc from "@assets/sand_block_1775619832644.webp";
+import sandcastleSrc from "@assets/sandcastle_1775619849193.webp";
+import phoenixPacifierSrc from "@assets/phoenix_pacifier_1775619864774.webp";
+import phoenixSwordSrc from "@assets/p_sword_1775619879406.webp";
+import summerSurpriseSrc from "@assets/summer_surprise_1775620006977.webp";
+import superFireworkSrc from "@assets/super_firework_1775620023666.webp";
+import superSummerSurpriseSrc from "@assets/super_summer_surprise_1775620035680.webp";
+import growmojiFireworksSrc from "@assets/growmoji_fireworks_1775620050288.webp";
+import atomicFireballSrc from "@assets/atomic_firebal_1775620063492.webp";
+import barbecueGrillSrc from "@assets/barbecue_grill_1775620074952.webp";
 
 export interface CatalogItem {
   id: string;
@@ -352,6 +366,104 @@ export const ITEMS_CATALOG: CatalogItem[] = [
     imageUrl: phoenixMantleSrc,
     value: 250,
     color: "#ef6c00",
+  },
+  {
+    id: "dragon_of_legend",
+    name: "Dragon Of Legend",
+    imageUrl: dragonOfLegendSrc,
+    value: 3000,
+    color: "#9c27b0",
+  },
+  {
+    id: "soulforge_wings",
+    name: "Soulforge Wings",
+    imageUrl: soulforgeWingsSrc,
+    value: 45,
+    color: "#29b6f6",
+  },
+  {
+    id: "occeans_eternal_wake",
+    name: "Occean's Eternal Wake",
+    imageUrl: oceansEternalWakeSrc,
+    value: 80,
+    color: "#00bcd4",
+  },
+  {
+    id: "summer_artifact_chest",
+    name: "Summer Artifact Chest",
+    imageUrl: summerArtifactChestSrc,
+    value: 0.9,
+    color: "#ff7043",
+  },
+  {
+    id: "sand_block",
+    name: "Sand",
+    imageUrl: sandBlockSrc,
+    value: 0.01,
+    color: "#f9a825",
+  },
+  {
+    id: "sandcastle",
+    name: "Sandcastle",
+    imageUrl: sandcastleSrc,
+    value: 120,
+    color: "#fbc02d",
+  },
+  {
+    id: "phoenix_pacifier",
+    name: "Phoenix Pacifier",
+    imageUrl: phoenixPacifierSrc,
+    value: 400,
+    color: "#ff6f00",
+  },
+  {
+    id: "phoenix_sword",
+    name: "Phoenix Sword",
+    imageUrl: phoenixSwordSrc,
+    value: 550,
+    color: "#ef5350",
+  },
+  {
+    id: "summer_surprise",
+    name: "Summer Surprise",
+    imageUrl: summerSurpriseSrc,
+    value: 0.5,
+    color: "#1565c0",
+  },
+  {
+    id: "super_firework",
+    name: "Super Firework",
+    imageUrl: superFireworkSrc,
+    value: 4,
+    color: "#e53935",
+  },
+  {
+    id: "super_summer_surprise",
+    name: "Super Summer Surprise",
+    imageUrl: superSummerSurpriseSrc,
+    value: 3.5,
+    color: "#f9a825",
+  },
+  {
+    id: "growmoji_fireworks",
+    name: "Growmoji Fireworks",
+    imageUrl: growmojiFireworksSrc,
+    value: 0.3,
+    color: "#e53935",
+  },
+  {
+    id: "atomic_fireball",
+    name: "Atomic Fireball",
+    imageUrl: atomicFireballSrc,
+    value: 0.7,
+    color: "#ff3d00",
+  },
+  {
+    id: "barbecue_grill",
+    name: "Barbecue Grill",
+    imageUrl: barbecueGrillSrc,
+    value: 1.8,
+    color: "#424242",
   },
 ];
 

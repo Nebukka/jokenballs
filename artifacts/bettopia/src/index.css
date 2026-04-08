@@ -203,11 +203,13 @@
 .smoke-blob-4 { animation: smoke-drift-1 8s ease-in-out infinite reverse; }
 .smoke-blob-5 { animation: smoke-drift-2 6s ease-in-out infinite reverse; }
 
-/* Item box rarity smoke — tiny puffs rising from the bottom rarity border */
-@keyframes item-smoke-rise {
-  0%   { transform: translateY(0)     scale(0.45); opacity: 0.52; }
-  45%  {                                           opacity: 0.28; }
-  100% { transform: translateY(-30px) scale(1.8);  opacity: 0;    }
+/* Item box rarity stars — twinkling around mythic/legendary items */
+@keyframes star-twinkle {
+  0%        { opacity: 0;    transform: scale(0.2) rotate(0deg);   }
+  15%       { opacity: 0;    transform: scale(0.4) rotate(45deg);  }
+  45%       { opacity: 1;    transform: scale(1)   rotate(180deg); }
+  70%       { opacity: 0.85; transform: scale(1.1) rotate(270deg); }
+  90%, 100% { opacity: 0;    transform: scale(0.2) rotate(360deg); }
 }
 
 /* Purple lightning bolt animation for ultra bonus orb */
@@ -222,4 +224,40 @@
   color: #c084fc;
   pointer-events: none;
   user-select: none;
+}
+
+@keyframes tier-glow-pulse {
+  0%, 100% { box-shadow: 0 0 6px 1px var(--glow-color), 0 0 12px 2px var(--glow-color); }
+  50%       { box-shadow: 0 0 12px 3px var(--glow-color), 0 0 24px 5px var(--glow-color); }
+}
+.avatar-tier-glow {
+  animation: tier-glow-pulse 2s ease-in-out infinite;
+}
+
+/* Daily case particle effects */
+@keyframes star-sparkle {
+  0%   { opacity: 0; transform: scale(0) rotate(0deg); }
+  25%  { opacity: 1; transform: scale(1.2) rotate(45deg); }
+  75%  { opacity: 0.7; transform: scale(0.9) rotate(90deg); }
+  100% { opacity: 0; transform: scale(0) rotate(135deg); }
+}
+@keyframes star-float {
+  0%   { transform: translateY(0)   translateX(0)   scale(1); }
+  33%  { transform: translateY(-8px) translateX(4px)  scale(1.1); }
+  66%  { transform: translateY(-4px) translateX(-3px) scale(0.9); }
+  100% { transform: translateY(0)   translateX(0)   scale(1); }
+}
+@keyframes chest-smoke {
+  0%   { opacity: 0;   transform: translateY(0)    scale(0.4) translateX(0); }
+  20%  { opacity: 0.35; transform: translateY(-8px)  scale(0.7) translateX(2px); }
+  60%  { opacity: 0.2;  transform: translateY(-20px) scale(1.1) translateX(-3px); }
+  100% { opacity: 0;   transform: translateY(-36px) scale(1.5) translateX(4px); }
+}
+@keyframes chest-glow-orb {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50%       { opacity: 0.65; transform: scale(1.1); }
+}
+@keyframes star-orbit {
+  0%   { transform: rotate(0deg)   translateX(var(--orbit-r)) rotate(0deg); }
+  100% { transform: rotate(360deg) translateX(var(--orbit-r)) rotate(-360deg); }
 }

@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Layout } from "../components/Layout";
 import { GemIcon } from "../components/GemIcon";
+import { TrySomethingElse } from "../components/TrySomethingElse";
 import { useAuth } from "../contexts/AuthContext";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { useCrashGame, GRAPH_W, GRAPH_H } from "../contexts/CrashGameContext";
@@ -17,7 +18,7 @@ function fmtMult(m: number): string {
 
 export default function Crash() {
   const { user } = useAuth();
-  const { displayToDl, dlToDisplay, label } = useCurrency();
+  const { displayToDl, dlToDisplay, formatBalance, label } = useCurrency();
   const {
     phase, cooldown, currentMult, history, graphPts,
     activeBet, cashedOutAt,
@@ -34,9 +35,9 @@ export default function Crash() {
   const isBetLost    = phase === "crashed" && !!activeBet && cashedOutAt === null;
 
   const pnlDisplay = isBetWon && activeBet
-    ? Math.floor(dlToDisplay(activeBet.amount * cashedOutAt!))
+    ? formatBalance(activeBet.amount * cashedOutAt!)
     : isBetLost && activeBet
-      ? Math.floor(dlToDisplay(activeBet.amount))
+      ? formatBalance(activeBet.amount)
       : null;
 
   // Build SVG path from graph points
@@ -56,6 +57,149 @@ export default function Crash() {
     phase === "crashed" ? "text-destructive drop-shadow-[0_0_24px_rgba(239,68,68,0.9)]"
     : phase === "playing" ? "text-primary drop-shadow-[0_0_30px_rgba(155,89,182,0.9)]"
     : "text-muted-foreground";
+
+  // ── Audio engine ───────────────────────────────────────────────────────────
+  const audioCtxRef    = useRef<AudioContext | null>(null);
+  const engineSrcRef   = useRef<AudioBufferSourceNode | null>(null);
+  const engineFiltRef  = useRef<BiquadFilterNode | null>(null);
+  const engineGainRef  = useRef<GainNode | null>(null);
+  const prevPhaseRef   = useRef<string>("");
+
+  const getCtx = () => {
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+    }
+    if (audioCtxRef.current.state === "suspended") audioCtxRef.current.resume();
+    return audioCtxRef.current;
+  };
+
+  const stopEngine = () => {
+    if (engineSrcRef.current) {
+      try { engineSrcRef.current.stop(); } catch {}
+      engineSrcRef.current = null;
+    }
+    engineFiltRef.current = null;
+    engineGainRef.current = null;
+  };
+
+  const startEngine = () => {
+    const ctx = getCtx();
+    stopEngine();
+
+    // Looped white-noise buffer (2 s)
+    const sr = ctx.sampleRate;
+    const buf = ctx.createBuffer(1, sr * 2, sr);
+    const d   = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop   = true;
+
+    // Bandpass gives jet-turbine timbre
+    const filt = ctx.createBiquadFilter();
+    filt.type            = "bandpass";
+    filt.frequency.value = 120;
+    filt.Q.value         = 3;
+
+    // Second highshelf adds whine
+    const shelf = ctx.createBiquadFilter();
+    shelf.type            = "highshelf";
+    shelf.frequency.value = 1200;
+    shelf.gain.value      = 6;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.14, ctx.currentTime + 0.8);
+
+    src.connect(filt);
+    filt.connect(shelf);
+    shelf.connect(gain);
+    gain.connect(ctx.destination);
+    src.start();
+
+    engineSrcRef.current  = src;
+    engineFiltRef.current = filt;
+    engineGainRef.current = gain;
+  };
+
+  const playExplosion = () => {
+    const ctx = getCtx();
+
+    // --- noise burst ---
+    const sr  = ctx.sampleRate;
+    const buf = ctx.createBuffer(1, Math.floor(sr * 0.7), sr);
+    const d   = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const lp = ctx.createBiquadFilter();
+    lp.type            = "lowpass";
+    lp.frequency.value = 900;
+    lp.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.35);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.55, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+
+    src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+    src.start();
+    src.stop(ctx.currentTime + 0.7);
+
+    // --- low thump ---
+    const osc = ctx.createOscillator();
+    osc.type            = "sine";
+    osc.frequency.value = 65;
+    osc.frequency.exponentialRampToValueAtTime(18, ctx.currentTime + 0.15);
+
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.7, ctx.currentTime);
+    tg.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+
+    osc.connect(tg); tg.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.35);
+  };
+
+  // Respond to phase changes
+  useEffect(() => {
+    if (prevPhaseRef.current === phase) return;
+    const prev = prevPhaseRef.current;
+    prevPhaseRef.current = phase;
+
+    if (phase === "playing") {
+      startEngine();
+    } else if (phase === "crashed") {
+      const g = engineGainRef.current;
+      const ctx = audioCtxRef.current;
+      if (g && ctx) {
+        g.gain.cancelScheduledValues(ctx.currentTime);
+        g.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      }
+      setTimeout(stopEngine, 300);
+      playExplosion();
+    } else if (phase === "cooldown" && prev !== "") {
+      stopEngine();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  // Update engine pitch as multiplier rises
+  useEffect(() => {
+    if (phase !== "playing" || !engineFiltRef.current || !audioCtxRef.current) return;
+    // 120 Hz at 1x → ~2400 Hz at ~50x (logarithmic)
+    const freq = 120 * Math.pow(Math.max(currentMult, 1), 0.9);
+    engineFiltRef.current.frequency.setTargetAtTime(
+      Math.min(freq, 3200),
+      audioCtxRef.current.currentTime,
+      0.06
+    );
+  }, [currentMult, phase]);
+
+  // Cleanup on unmount
+  useEffect(() => () => { stopEngine(); }, []);
 
   return (
     <Layout>
@@ -79,7 +223,7 @@ export default function Crash() {
           <CardContent className="p-0 flex flex-col md:flex-row">
 
             {/* Game area */}
-            <div className="flex-1 relative min-h-[420px] bg-[#0d0d1a] overflow-hidden">
+            <div className="flex-1 relative min-h-[260px] md:min-h-[420px] bg-[#0d0d1a] overflow-hidden">
               <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:linear-gradient(to_bottom,transparent,black)]" />
 
               {/* SVG graph */}
@@ -147,8 +291,8 @@ export default function Crash() {
                 <div className="flex gap-2">
                   <Input
                     type="number"
-                    value={betAmount}
-                    onChange={e => setBetAmount(Number(e.target.value))}
+                    value={dlToDisplay(betAmount)}
+                    onChange={e => setBetAmount(displayToDl(Number(e.target.value)))}
                     disabled={!canBetNow}
                     className="bg-input border-border font-mono"
                   />
@@ -189,7 +333,7 @@ export default function Crash() {
                     <div className={`flex justify-between pt-1 border-t ${isBetWon ? "border-green-500/20" : "border-destructive/20"}`}>
                       <span className="text-muted-foreground">{isBetWon ? "Won" : "Lost"}</span>
                       <span className={`font-bold flex items-center gap-0.5 ${isBetWon ? "text-green-400" : "text-destructive"}`}>
-                        {isBetLost && "-"}{pnlDisplay.toLocaleString()} <GemIcon size={11} />
+                        {isBetLost && "-"}{pnlDisplay} <GemIcon size={11} />
                       </span>
                     </div>
                   )}
@@ -199,7 +343,7 @@ export default function Crash() {
               {/* Action button */}
               <div className="mt-auto">
                 {canBetNow && (
-                  <Button size="lg" className="w-full h-14 text-lg font-bold bg-primary hover:bg-primary/90" onClick={() => placeBet(displayToDl(betAmount), autoCashoutAt)} disabled={!user}>
+                  <Button size="lg" className="w-full h-14 text-lg font-bold bg-primary hover:bg-primary/90" onClick={() => { getCtx(); placeBet(betAmount, autoCashoutAt); }} disabled={!user}>
                     Place Bet
                   </Button>
                 )}
@@ -234,6 +378,7 @@ export default function Crash() {
           </CardContent>
         </Card>
       </div>
+      <TrySomethingElse current="crash" />
     </Layout>
   );
 }

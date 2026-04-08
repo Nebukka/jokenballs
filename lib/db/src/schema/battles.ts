@@ -13,6 +13,7 @@ export const battlesTable = pgTable("battles", {
   isShared: boolean("is_shared").notNull().default(false),
   battleType: text("battle_type").notNull().default("normal"),
   rounds: jsonb("rounds").notNull().$type<BattleRound[]>().default([]),
+  isDraw: boolean("is_draw").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   completedAt: timestamp("completed_at"),
 });

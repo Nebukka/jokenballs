@@ -64,7 +64,7 @@ export interface Case {
 }
 
 export interface CaseOpenResult {
-  item: CaseItem;
+  items: CaseItem[];
   newBalance: number;
 }
 

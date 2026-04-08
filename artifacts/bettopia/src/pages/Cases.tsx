@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import { Layout } from "../components/Layout";
-import { useGetCases, useOpenCase, useCreateCommunityCase, useDeleteCommunityCase } from "@workspace/api-client-react";
+import { useGetCases, openCase, useCreateCommunityCase, useDeleteCommunityCase } from "@workspace/api-client-react";
 import type { Case, CaseItem } from "@workspace/api-client-react";
 import { useAuth } from "../contexts/AuthContext";
 import { Button } from "../components/ui/button";
@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogTitle } from "../components/ui/dialog";
 import { Badge } from "../components/ui/badge";
 import { useToast } from "../hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import { Zap, Package, Plus, Trash2, Users, Lock, Star, ArrowLeft, ChevronDown, TrendingUp, Layers, Bomb, Activity, Search } from "lucide-react";
+import { Zap, Package, Plus, Trash2, Users, Lock, Star, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, TrendingUp, Layers, Bomb, Activity, Search, ArrowUpDown } from "lucide-react";
 import { Link } from "wouter";
 import caseBattleSrc from "@assets/casebattle_1775523643333.png";
 import chestSrc from "@assets/treasure_chest_1775532728745.webp";
@@ -20,10 +20,24 @@ import { GemIcon } from "../components/GemIcon";
 import { useCurrency } from "../contexts/CurrencyContext";
 import { ITEMS_CATALOG, rarityFromChance, type CatalogItem } from "../data/itemsCatalog";
 
-const ITEM_WIDTH = 100;
+const ITEM_WIDTH = 96;
 const ITEM_COUNT = 60;
 const WINNING_INDEX = 45;
 const REEL_PL = 398;
+
+// Reel background — matches the chat sidebar
+const REEL_BG = "hsl(var(--sidebar))";
+
+// Vertical reel config — same container as the single-case reel (168px),
+// large items centered with spacing so neighbors peek at top/bottom
+function getVConfig(_count: number) {
+  const containerH = 168; // matches the single-case horizontal reel height
+  const itemH      = 144; // large items — nearly full-height, same visual weight
+  const gap        = 6;   // tight spacing between items
+  const step       = itemH + gap;                         // 150px
+  const paddingTop = Math.round((containerH - itemH) / 2); // 12px — centers item in container
+  return { containerH, itemH, gap, step, paddingTop };
+}
 
 const CHEST_COLORS = [
   { label: "Original",  hex: "#7B4A1E" },
@@ -97,7 +111,7 @@ function CaseLogo({ imageUrl, size = 56 }: { imageUrl?: string; size?: number })
 const RARITY_COLORS: Record<string, string> = {
   common:   "border-gray-500   bg-gray-500/10   text-gray-300",
   uncommon: "border-blue-400   bg-blue-400/10   text-blue-300",
-  rare:     "border-orange-500 bg-orange-500/10 text-orange-300",
+  rare:     "border-green-500 bg-green-500/10 text-green-300",
   epic:     "border-purple-500 bg-purple-500/10 text-purple-300",
   mythic:   "border-red-500    bg-red-500/10    text-red-300",
   legendary:"border-yellow-400 bg-yellow-400/10 text-yellow-300",
@@ -107,7 +121,7 @@ const RARITY_COLORS: Record<string, string> = {
 const RARITY_BORDER: Record<string, string> = {
   common:   "border-gray-500",
   uncommon: "border-blue-400",
-  rare:     "border-orange-500",
+  rare:     "border-green-500",
   epic:     "border-purple-500",
   mythic:   "border-red-500",
   legendary:"border-yellow-400",
@@ -117,7 +131,7 @@ const RARITY_BORDER: Record<string, string> = {
 const RARITY_GLOW: Record<string, string> = {
   common:   "shadow-[0_0_12px_rgba(158,158,158,0.5)]",
   uncommon: "shadow-[0_0_14px_rgba(33,150,243,0.6)]",
-  rare:     "shadow-[0_0_18px_rgba(249,115,22,0.7)]",
+  rare:     "shadow-[0_0_18px_rgba(34,197,94,0.7)]",
   epic:     "shadow-[0_0_18px_rgba(156,39,176,0.7)]",
   mythic:   "shadow-[0_0_24px_rgba(220,38,38,0.8)]",
   legendary:"shadow-[0_0_24px_rgba(255,215,0,0.85)]",
@@ -127,7 +141,7 @@ const RARITY_GLOW: Record<string, string> = {
 const RARITY_HEX: Record<string, string> = {
   common:    "#9e9e9e",
   uncommon:  "#42a5f5",
-  rare:      "#fb8c00",
+  rare:      "#22c55e",
   epic:      "#ab47bc",
   mythic:    "#ef5350",
   legendary: "#fdd835",
@@ -139,8 +153,12 @@ function getRarityLabel(rarity: string) {
 }
 
 function ItemThumbnail({ item, size = "md" }: { item: CaseItem | CatalogItem; size?: "sm" | "md" | "lg" }) {
+  const px = size === "sm" ? 32 : size === "lg" ? 64 : 40;
   const dim = size === "sm" ? "w-8 h-8" : size === "lg" ? "w-16 h-16" : "w-10 h-10";
   const color = (item as any).color ?? "#555";
+  if (item.imageUrl?.startsWith("chest:")) {
+    return <CaseLogo imageUrl={item.imageUrl} size={px} />;
+  }
   if (item.imageUrl) {
     return (
       <img
@@ -181,10 +199,24 @@ const PURPLE_ORB_PLACEHOLDER_ITEM: CaseItem = {
   color: "#a855f7",
 };
 
-const SMOKE_PARTICLES = [
-  { size: 9,  left: 35, delay: "0s"    },
-  { size: 12, left: 41, delay: "0.75s" },
-  { size: 8,  left: 49, delay: "1.5s"  },
+// Chest placeholder — shown in filler when a nested case item is won
+const NESTED_CASE_PLACEHOLDER_ITEM: CaseItem = {
+  id: "__nested_case__",
+  name: "Case!",
+  imageUrl: chestSrc,
+  rarity: "legendary",
+  value: 0,
+  chance: 0,
+  color: "#ffa726",
+};
+
+const STAR_PARTICLES = [
+  { top: "-18%", left: "5%",   delay: "0s",    duration: "2.6s", size: 10 },
+  { top: "-20%", left: "72%",  delay: "0.7s",  duration: "3.0s", size: 8  },
+  { top: "18%",  left: "-16%", delay: "0.3s",  duration: "2.8s", size: 9  },
+  { top: "18%",  left: "105%", delay: "1.1s",  duration: "2.5s", size: 11 },
+  { top: "68%",  left: "-14%", delay: "1.5s",  duration: "3.1s", size: 8  },
+  { top: "65%",  left: "100%", delay: "0.5s",  duration: "2.7s", size: 10 },
 ] as const;
 
 function ItemBox({ item, highlighted = false, showPrice = true }: { item: CaseItem; highlighted?: boolean; showPrice?: boolean }) {
@@ -209,7 +241,77 @@ function ItemBox({ item, highlighted = false, showPrice = true }: { item: CaseIt
   );
 }
 
-type ModalMode = "info" | "opening" | "bonus_orb" | "bonus_spin" | "result";
+function VerticalItemBox({ item }: { item: CaseItem }) {
+  const { formatBalance } = useCurrency();
+  const rarity = rarityFromChance(item.chance);
+  const hex = RARITY_HEX[rarity] ?? "#888";
+  return (
+    <div
+      className="flex items-center gap-2.5 px-2.5 bg-card/90 rounded-md flex-shrink-0"
+      style={{ height: 80, border: `2px solid ${hex}44` }}
+    >
+      <div className="w-10 h-10 flex items-center justify-center flex-shrink-0" style={{ filter: `drop-shadow(0 0 5px ${hex}99)` }}>
+        <ItemThumbnail item={item} size="md" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[11px] font-bold truncate text-foreground leading-tight">{item.name}</div>
+        <div className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5">{formatBalance(item.value)} <GemIcon size={8} /></div>
+      </div>
+    </div>
+  );
+}
+
+/* Reel-only item box — no background, no text, just image + rarity bottom bar */
+function ReelItemBox({ item, highlighted = false, rowHeight = 148 }: { item: CaseItem; highlighted?: boolean; rowHeight?: number }) {
+  const rarity = rarityFromChance(item.chance);
+  const hex = RARITY_HEX[rarity] ?? "#888";
+  const imgSize = rowHeight >= 130 ? "md" : "sm";
+  return (
+    <div
+      className="flex-shrink-0 flex flex-col items-center justify-center relative"
+      style={{ width: 96, height: rowHeight, borderRight: "1px solid rgba(255,255,255,0.05)" }}
+    >
+      {highlighted && (
+        <div style={{ position: "absolute", inset: 0, background: `${hex}22`, pointerEvents: "none" }} />
+      )}
+      <div className="flex-1 w-full flex items-center justify-center" style={{ filter: `drop-shadow(0 0 8px ${hex}99)` }}>
+        <ItemThumbnail item={item} size={imgSize} />
+      </div>
+      <div style={{ height: 3, width: "100%", backgroundColor: hex, opacity: 0.85, flexShrink: 0 }} />
+    </div>
+  );
+}
+
+/* Vertical reel-only item — no text, just image */
+function VerticalReelItemBox({ item, height = 108 }: { item: CaseItem; height?: number }) {
+  const rarity = rarityFromChance(item.chance);
+  const hex = RARITY_HEX[rarity] ?? "#888";
+  return (
+    <div className="flex-shrink-0" style={{ height, width: "100%", position: "relative" }}>
+      {/* Top separator line */}
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1, background: "rgba(255,255,255,0.10)", zIndex: 2 }} />
+      {/* Grey card */}
+      <div
+        className="flex items-center justify-center"
+        style={{
+          height: "100%",
+          width: "100%",
+          background: "rgba(255,255,255,0.04)",
+          borderLeft: `3px solid ${hex}`,
+          borderRight: `3px solid ${hex}`,
+        }}
+      >
+        <div style={{ filter: `drop-shadow(0 0 8px ${hex}bb)` }}>
+          <ItemThumbnail item={item} size="md" />
+        </div>
+      </div>
+      {/* Bottom separator line */}
+      <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 1, background: "rgba(255,255,255,0.10)", zIndex: 2 }} />
+    </div>
+  );
+}
+
+type ModalMode = "info" | "opening" | "bonus_orb" | "bonus_spin" | "bonus_case" | "result";
 
 interface DraftItem {
   catalogItem: CatalogItem;
@@ -222,7 +324,6 @@ export default function Cases() {
   const { formatBalance, label } = useCurrency();
   const { toast } = useToast();
   const fmt = (dl: number) => formatBalance(dl);
-  const openMutation = useOpenCase();
   const createMutation = useCreateCommunityCase();
   const deleteMutation = useDeleteCommunityCase();
 
@@ -232,11 +333,15 @@ export default function Cases() {
   const [reelItemsPerReel, setReelItemsPerReel] = useState<CaseItem[][]>([]);
   const [bonusReelIndices, setBonusReelIndices] = useState<Set<number>>(new Set());
   const [purpleBonusReelIndices, setPurpleBonusReelIndices] = useState<Set<number>>(new Set());
+  const [nestedCaseBonusReelIndices, setNestedCaseBonusReelIndices] = useState<Set<number>>(new Set());
+  const [bonusCaseInfo, setBonusCaseInfo] = useState<{ name: string; imageUrl: string } | null>(null);
   const [isDemoSpin, setIsDemoSpin] = useState(false);
   const [staticReel, setStaticReel] = useState<CaseItem[]>([]);
   const [fastMode, setFastMode] = useState(false);
   const [openCount, setOpenCount] = useState(1);
   const [sortOrder, setSortOrder] = useState<"price_desc" | "price_asc" | "chance_desc" | "chance_asc">("price_desc");
+  const [catalogSort, setCatalogSort] = useState<"price_desc" | "price_asc">("price_desc");
+  const [createTab, setCreateTab] = useState<"catalog" | "settings">("catalog");
   const reelRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // ── Audio engine ─────────────────────────────────────────────────────────
@@ -446,20 +551,66 @@ export default function Cases() {
     });
   };
 
+  const playStopClick = () => {
+    const ctx = audioCtxRef.current;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const sr = ctx.sampleRate;
+    const master = ctx.createGain();
+    master.gain.value = 0.75;
+    master.connect(ctx.destination);
+    // Sharp transient — crisp attack snap
+    const transientLen = Math.floor(sr * 0.010);
+    const transientBuf = ctx.createBuffer(1, transientLen, sr);
+    const td = transientBuf.getChannelData(0);
+    for (let i = 0; i < transientLen; i++) td[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / transientLen, 2);
+    const transient = ctx.createBufferSource();
+    transient.buffer = transientBuf;
+    const tf = ctx.createBiquadFilter();
+    tf.type = "bandpass"; tf.frequency.value = 3800; tf.Q.value = 0.8;
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.45, t); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.010);
+    transient.connect(tf); tf.connect(tg); tg.connect(master);
+    transient.start(t);
+    // Deep thud — fundamental tone dropping
+    const thud = ctx.createOscillator();
+    thud.type = "sine";
+    thud.frequency.setValueAtTime(300, t);
+    thud.frequency.exponentialRampToValueAtTime(75, t + 0.10);
+    const thudGain = ctx.createGain();
+    thudGain.gain.setValueAtTime(0, t);
+    thudGain.gain.linearRampToValueAtTime(0.9, t + 0.003);
+    thudGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    thud.connect(thudGain); thudGain.connect(master);
+    thud.start(t); thud.stop(t + 0.18);
+    // Metallic shimmer — brief high harmonic ring
+    const shimmer = ctx.createOscillator();
+    shimmer.type = "sine";
+    shimmer.frequency.value = 640;
+    const shimmerGain = ctx.createGain();
+    shimmerGain.gain.setValueAtTime(0, t);
+    shimmerGain.gain.linearRampToValueAtTime(0.14, t + 0.003);
+    shimmerGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    shimmer.connect(shimmerGain); shimmerGain.connect(master);
+    shimmer.start(t); shimmer.stop(t + 0.11);
+  };
+
   const stopTickMonitors = () => {
     tickRafIds.current.forEach((id) => cancelAnimationFrame(id));
     tickRafIds.current.clear();
   };
 
-  const startTickMonitor = (el: HTMLElement) => {
-    const ITEM_STEP = ITEM_WIDTH + 8; // 100px item + 8px gap-2
+  const startTickMonitor = (el: HTMLElement, isVertical = false) => {
+    const ITEM_STEP = isVertical ? getVConfig(openCount).step : (ITEM_WIDTH + 8);
     let lastIdx = -1;
     const loop = () => {
       const mat = window.getComputedStyle(el).transform;
       if (mat && mat !== "none") {
         const vals = mat.match(/matrix.*\((.+)\)/)?.[1].split(",");
-        const x = vals ? Math.abs(parseFloat(vals[4]) || 0) : 0;
-        const idx = Math.floor(x / ITEM_STEP);
+        const pos = isVertical
+          ? (vals ? Math.abs(parseFloat(vals[5]) || 0) : 0)
+          : (vals ? Math.abs(parseFloat(vals[4]) || 0) : 0);
+        const idx = Math.floor(pos / ITEM_STEP);
         if (idx !== lastIdx && idx > 0) { lastIdx = idx; playTick(); }
       }
       tickRafIds.current.add(requestAnimationFrame(loop));
@@ -494,7 +645,12 @@ export default function Cases() {
     });
   };
 
-  const bettopiacases = (cases as any[]).filter((c) => !c.isCommunity);
+  const [officialSortDir, setOfficialSortDir] = useState<"asc" | "desc">("asc");
+
+  const bettopiacases = (cases as any[])
+    .filter((c) => !c.isCommunity)
+    .slice()
+    .sort((a, b) => officialSortDir === "asc" ? a.price - b.price : b.price - a.price);
   const communityCases = (cases as any[]).filter((c) => c.isCommunity);
   const myCases = communityCases.filter((c: any) => user && Number(c.createdById) === Number(user.id));
   const filteredCommunityCases = communitySearch.trim()
@@ -525,9 +681,21 @@ export default function Cases() {
 
   const resetReels = () => {
     reelRefs.current.forEach((ref) => {
-      if (ref) { ref.style.transition = "none"; ref.style.transform = "translateX(0)"; }
+      if (ref) { ref.style.transition = "none"; ref.style.transform = "none"; }
     });
+    reelRefs.current = [];
   };
+
+  // Flush stale reel items & refs when the user switches count while not spinning
+  React.useEffect(() => {
+    if (!isSpinning) {
+      setReelItemsPerReel([]);
+      reelRefs.current.forEach((ref) => {
+        if (ref) { ref.style.transition = "none"; ref.style.transform = "none"; }
+      });
+      reelRefs.current = [];
+    }
+  }, [openCount]);
 
   const startOpening = (c: Case) => {
     initAudio();
@@ -554,12 +722,12 @@ export default function Cases() {
       setStaticReel(Array.from({ length: 11 }, () => weightedRandom(c.items)));
     }
 
-    // Build filler from full pool — ≤0.1% → purple orb, ≤3% → gold orb, else real item
+    // Build filler from full pool — ≤0.1% → purple orb, ≤3% (incl. nested case) → gold orb, else real item
     const perReel: CaseItem[][] = Array.from({ length: openCount }, () => {
       const items: CaseItem[] = [];
       for (let i = 0; i < ITEM_COUNT; i++) {
         const item = weightedRandom(c.items);
-        items.push(item.chance <= PURPLE_ORB_THRESHOLD ? PURPLE_ORB_PLACEHOLDER_ITEM : item.chance <= GOLD_ORB_THRESHOLD ? ORB_PLACEHOLDER_ITEM : item);
+        items.push(item.chance <= PURPLE_ORB_THRESHOLD ? PURPLE_ORB_PLACEHOLDER_ITEM : item.chance <= GOLD_ORB_THRESHOLD || (item as any).nestedCaseId ? ORB_PLACEHOLDER_ITEM : item);
       }
       return items;
     });
@@ -568,35 +736,33 @@ export default function Cases() {
 
     const duration = fastMode ? 2000 : 4000;
 
-    // Make openCount parallel API calls
-    const calls: Promise<any>[] = Array.from({ length: openCount }, () =>
-      openMutation.mutateAsync({ id: c.id } as any)
-    );
-
-    Promise.all(calls).then((results) => {
-      // Immediately update balance from the API response — no refetch delay
-      const finalBalance = (results[results.length - 1] as any).newBalance;
-      if (typeof finalBalance === "number") {
-        updateUser({ balance: finalBalance });
-      }
-      const wonItemsList: CaseItem[] = results.map((r: any) => r.item);
-      runReelAnimation(c, perReel, wonItemsList, duration, false);
-    }).catch((err: any) => {
-      setModalMode("info");
-      const msg = err?.data?.error || err?.message || "Unknown error";
-      toast({ title: "Error opening case", description: msg, variant: "destructive" });
-    });
+    // Single batched API call — avoids rate limits from parallel requests
+    openCase(c.id, { body: JSON.stringify({ count: openCount }) } as any)
+      .then((result: any) => {
+        if (typeof result.newBalance === "number") {
+          updateUser({ balance: result.newBalance });
+        }
+        const wonItemsList: CaseItem[] = result.items as CaseItem[];
+        runReelAnimation(c, perReel, wonItemsList, duration, false);
+      })
+      .catch((err: any) => {
+        setModalMode("info");
+        const msg = err?.data?.error || err?.message || "Unknown error";
+        toast({ title: "Error opening case", description: msg, variant: "destructive" });
+      });
   };
 
   // Shared reel animation runner used by both real opens and demo spins
   const runReelAnimation = (c: Case, perReel: CaseItem[][], wonItemsList: CaseItem[], duration: number, isDemo: boolean) => {
-    // Inject item at WINNING_INDEX — purple orb for ≤0.1%, gold orb for ≤3%, real item otherwise
+    const isVertical = perReel.length > 1; // horizontal for 1 case, vertical columns for 2-4
+
+    // Inject item at WINNING_INDEX — nested case shows chest, purple orb for ≤0.1%, gold orb for ≤3%, real item otherwise
     const updated = perReel.map((items, idx) => {
       const newItems = [...items];
       const won = wonItemsList[idx];
       newItems[WINNING_INDEX] = won.chance <= PURPLE_ORB_THRESHOLD
         ? PURPLE_ORB_PLACEHOLDER_ITEM
-        : won.chance <= GOLD_ORB_THRESHOLD
+        : won.chance <= GOLD_ORB_THRESHOLD || (won as any).nestedCaseId
           ? ORB_PLACEHOLDER_ITEM
           : won;
       return newItems;
@@ -607,17 +773,42 @@ export default function Cases() {
       updated.forEach((_, idx) => {
         const ref = reelRefs.current[idx];
         if (ref) {
-          const randomOffset = Math.floor(Math.random() * 60) - 30;
-          const targetScroll = WINNING_INDEX * ITEM_WIDTH + randomOffset;
-          ref.style.transition = `transform ${duration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
-          ref.style.transform = `translateX(-${targetScroll}px)`;
-          startTickMonitor(ref);
+          const randomOffset = isVertical ? (Math.floor(Math.random() * 60) - 30) : (Math.floor(Math.random() * 40) - 20);
+          if (isVertical) {
+            const targetScroll = WINNING_INDEX * getVConfig(openCount).step + randomOffset;
+            ref.style.transition = `transform ${duration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
+            ref.style.transform = `translateY(-${targetScroll}px)`;
+            startTickMonitor(ref, true);
+          } else {
+            const targetScroll = WINNING_INDEX * ITEM_WIDTH + randomOffset;
+            ref.style.transition = `transform ${duration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
+            ref.style.transform = `translateX(-${targetScroll}px)`;
+            startTickMonitor(ref, false);
+          }
         }
       });
     }, 50);
 
+    // Snap winning item to exact center after spin animation completes
+    setTimeout(() => {
+      reelRefs.current.forEach((ref) => {
+        if (ref) {
+          if (isVertical) {
+            const snapScroll = WINNING_INDEX * getVConfig(openCount).step;
+            ref.style.transition = "transform 300ms cubic-bezier(0.25, 0, 0, 1)";
+            ref.style.transform = `translateY(-${snapScroll}px)`;
+          } else {
+            ref.style.transition = "transform 300ms cubic-bezier(0.25, 0, 0, 1)";
+            ref.style.transform = `translateX(-${WINNING_INDEX * ITEM_WIDTH}px)`;
+          }
+        }
+      });
+    }, duration + 60);
+
     setTimeout(() => {
       stopTickMonitors();
+
+      // ── Classify which reels triggered an orb bonus ──
       const purpleIndices = new Set<number>(
         wonItemsList.reduce<number[]>((acc, item, idx) => { if (item.chance <= PURPLE_ORB_THRESHOLD) acc.push(idx); return acc; }, [])
       );
@@ -625,11 +816,12 @@ export default function Cases() {
         wonItemsList.reduce<number[]>((acc, item, idx) => { if (item.chance > PURPLE_ORB_THRESHOLD && item.chance <= GOLD_ORB_THRESHOLD) acc.push(idx); return acc; }, [])
       );
       const allBonusIndices = new Set([...purpleIndices, ...goldIndices]);
+      // Bonus spin pools — rarePool includes nested case items so chest can land in bonus spin
       const ultraRarePool = c.items.filter((item) => item.chance <= PURPLE_ORB_THRESHOLD);
       const rarePool = c.items.filter((item) => item.chance > PURPLE_ORB_THRESHOLD && item.chance <= GOLD_ORB_THRESHOLD);
 
       if (allBonusIndices.size > 0 && (rarePool.length > 0 || ultraRarePool.length > 0)) {
-        // ── BONUS ROUND — reels that won orb items get a special second spin ──
+        // ── BONUS ROUND — show orb, then spin Summer Case ≤3% items ──
         const frozenReel = updated.map((items, idx) => {
           if (allBonusIndices.has(idx)) return items;
           const newItems = [...items];
@@ -639,8 +831,10 @@ export default function Cases() {
         setReelItemsPerReel(frozenReel);
         setBonusReelIndices(goldIndices);
         setPurpleBonusReelIndices(purpleIndices);
+        setNestedCaseBonusReelIndices(new Set());
+
         if (purpleIndices.size > 0) playLightningStrike();
-        if (goldIndices.size > 0) playBonusSwoosh();
+        playBonusSwoosh();
         setModalMode("bonus_orb");
 
         setTimeout(() => {
@@ -652,14 +846,18 @@ export default function Cases() {
           });
 
           const bonusDuration = fastMode ? 2000 : 4000;
+          // Pick final winning items from the pool now, place at WINNING_INDEX
+          const finalWonItems = [...wonItemsList];
           const bonusPerReel: CaseItem[][] = frozenReel.map((items, idx) => {
             if (!allBonusIndices.has(idx)) return items;
             const pool = purpleIndices.has(idx)
               ? (ultraRarePool.length ? ultraRarePool : c.items)
-              : (rarePool.length ? rarePool : c.items.filter((i) => i.chance <= GOLD_ORB_THRESHOLD).length ? c.items.filter((i) => i.chance <= GOLD_ORB_THRESHOLD) : c.items);
+              : (rarePool.length ? rarePool : c.items);
             const uniformPick = () => pool[Math.floor(Math.random() * pool.length)];
             const bonusItems: CaseItem[] = Array.from({ length: ITEM_COUNT }, uniformPick);
-            bonusItems[WINNING_INDEX] = wonItemsList[idx];
+            const finalWon = weightedRandom(pool);
+            finalWonItems[idx] = finalWon;
+            bonusItems[WINNING_INDEX] = finalWon;
             return bonusItems;
           });
           setReelItemsPerReel(bonusPerReel);
@@ -670,27 +868,149 @@ export default function Cases() {
               if (!allBonusIndices.has(idx)) return;
               const ref = reelRefs.current[idx];
               if (ref) {
-                const randomOffset = Math.floor(Math.random() * 60) - 30;
-                const targetScroll = WINNING_INDEX * ITEM_WIDTH + randomOffset;
-                ref.style.transition = `transform ${bonusDuration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
-                ref.style.transform = `translateX(-${targetScroll}px)`;
-                startTickMonitor(ref);
+                const randomOffset = isVertical ? (Math.floor(Math.random() * 60) - 30) : (Math.floor(Math.random() * 40) - 20);
+                if (isVertical) {
+                  const targetScroll = WINNING_INDEX * getVConfig(openCount).step + randomOffset;
+                  ref.style.transition = `transform ${bonusDuration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
+                  ref.style.transform = `translateY(-${targetScroll}px)`;
+                  startTickMonitor(ref, true);
+                } else {
+                  const targetScroll = WINNING_INDEX * ITEM_WIDTH + randomOffset;
+                  ref.style.transition = `transform ${bonusDuration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
+                  ref.style.transform = `translateX(-${targetScroll}px)`;
+                  startTickMonitor(ref, false);
+                }
               }
             });
           }, 50);
 
+          // Snap bonus reels to exact center after bonus spin completes
+          setTimeout(() => {
+            reelRefs.current.forEach((ref, idx) => {
+              if (ref && allBonusIndices.has(idx)) {
+                if (isVertical) {
+                  const snapScroll = WINNING_INDEX * getVConfig(openCount).step;
+                  ref.style.transition = "transform 300ms cubic-bezier(0.25, 0, 0, 1)";
+                  ref.style.transform = `translateY(-${snapScroll}px)`;
+                } else {
+                  ref.style.transition = "transform 300ms cubic-bezier(0.25, 0, 0, 1)";
+                  ref.style.transform = `translateX(-${WINNING_INDEX * ITEM_WIDTH}px)`;
+                }
+              }
+            });
+          }, bonusDuration + 60);
+
           setTimeout(() => {
             stopTickMonitors();
-            setIsDemoSpin(isDemo);
-            setWonItems(wonItemsList);
-            setModalMode("result");
-            setBonusReelIndices(new Set());
-            setPurpleBonusReelIndices(new Set());
-            if (!isDemo) refreshUser();
+            // ── Check if the bonus spin landed on a nested case → trigger nested spin ──
+            const nestedResultIndices = finalWonItems.reduce<number[]>((acc, item, idx) => {
+              if (allBonusIndices.has(idx) && (item as any).nestedCaseId) acc.push(idx);
+              return acc;
+            }, []);
+
+            if (nestedResultIndices.length > 0) {
+              // Bonus spin won a nested case — show "Bonus Case!" screen then spin
+              playBonusSwoosh();
+
+              // Gather nested case display info from the first nested result
+              const firstNestedCaseId = (finalWonItems[nestedResultIndices[0]] as any).nestedCaseId;
+              const firstNestedCase = (cases as any[]).find((nc: any) => String(nc.id) === String(firstNestedCaseId));
+              setBonusCaseInfo(firstNestedCase ? { name: firstNestedCase.name, imageUrl: firstNestedCase.imageUrl } : null);
+              setBonusReelIndices(new Set());
+              setPurpleBonusReelIndices(new Set());
+              setNestedCaseBonusReelIndices(new Set(nestedResultIndices));
+              setModalMode("bonus_case");
+
+              const nestedFinalWonItems = [...finalWonItems];
+              const nestedPerReel = bonusPerReel.map((items, idx) => {
+                if (!nestedResultIndices.includes(idx)) return items;
+                const nestedCaseId = (finalWonItems[idx] as any).nestedCaseId;
+                const nestedCase = (cases as any[]).find((nc: any) => String(nc.id) === String(nestedCaseId));
+                const nestedPool = nestedCase?.items?.length ? nestedCase.items : c.items;
+                const finalNestedWon = weightedRandom(nestedPool);
+                nestedFinalWonItems[idx] = finalNestedWon;
+                const uniformNestedPick = () => nestedPool[Math.floor(Math.random() * nestedPool.length)];
+                const nestedItems: CaseItem[] = Array.from({ length: ITEM_COUNT }, uniformNestedPick);
+                nestedItems[WINNING_INDEX] = finalNestedWon;
+                return nestedItems;
+              });
+
+              setTimeout(() => {
+                // Reset nested reels to start position
+                reelRefs.current.forEach((ref, idx) => {
+                  if (ref && nestedResultIndices.includes(idx)) {
+                    ref.style.transition = "none";
+                    ref.style.transform = isVertical ? "translateY(0)" : "translateX(0)";
+                  }
+                });
+                setReelItemsPerReel(nestedPerReel);
+                setModalMode("bonus_spin");
+              }, 2000);
+
+              const BONUS_CASE_DELAY = 2000;
+              setTimeout(() => {
+                nestedResultIndices.forEach(idx => {
+                  const ref = reelRefs.current[idx];
+                  if (ref) {
+                    const randomOffset = isVertical ? (Math.floor(Math.random() * 60) - 30) : (Math.floor(Math.random() * 40) - 20);
+                    if (isVertical) {
+                      const targetScroll = WINNING_INDEX * getVConfig(openCount).step + randomOffset;
+                      ref.style.transition = `transform ${bonusDuration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
+                      ref.style.transform = `translateY(-${targetScroll}px)`;
+                      startTickMonitor(ref, true);
+                    } else {
+                      const targetScroll = WINNING_INDEX * ITEM_WIDTH + randomOffset;
+                      ref.style.transition = `transform ${bonusDuration}ms cubic-bezier(0.08, 0.82, 0.15, 1)`;
+                      ref.style.transform = `translateX(-${targetScroll}px)`;
+                      startTickMonitor(ref, false);
+                    }
+                  }
+                });
+              }, BONUS_CASE_DELAY + 50);
+
+              setTimeout(() => {
+                nestedResultIndices.forEach(idx => {
+                  const ref = reelRefs.current[idx];
+                  if (ref) {
+                    if (isVertical) {
+                      ref.style.transition = "transform 300ms cubic-bezier(0.25, 0, 0, 1)";
+                      ref.style.transform = `translateY(-${WINNING_INDEX * getVConfig(openCount).step}px)`;
+                    } else {
+                      ref.style.transition = "transform 300ms cubic-bezier(0.25, 0, 0, 1)";
+                      ref.style.transform = `translateX(-${WINNING_INDEX * ITEM_WIDTH}px)`;
+                    }
+                  }
+                });
+              }, BONUS_CASE_DELAY + bonusDuration + 60);
+
+              setTimeout(() => {
+                stopTickMonitors();
+                playStopClick();
+                setIsDemoSpin(isDemo);
+                setWonItems(nestedFinalWonItems);
+                setModalMode("result");
+                setBonusReelIndices(new Set());
+                setPurpleBonusReelIndices(new Set());
+                setNestedCaseBonusReelIndices(new Set());
+                setBonusCaseInfo(null);
+                if (!isDemo) refreshUser();
+              }, BONUS_CASE_DELAY + bonusDuration + 400);
+
+            } else {
+              playStopClick();
+              setIsDemoSpin(isDemo);
+              setWonItems(finalWonItems);
+              setModalMode("result");
+              setBonusReelIndices(new Set());
+              setPurpleBonusReelIndices(new Set());
+              setNestedCaseBonusReelIndices(new Set());
+              if (!isDemo) refreshUser();
+            }
           }, bonusDuration + 400);
         }, 2200);
         // ─────────────────────────────────────────────────────────────────────
       } else {
+        playStopClick();
         setIsDemoSpin(isDemo);
         setWonItems(wonItemsList);
         setModalMode("result");
@@ -712,7 +1032,7 @@ export default function Cases() {
       const items: CaseItem[] = [];
       for (let i = 0; i < ITEM_COUNT; i++) {
         const item = weightedRandom(c.items);
-        items.push(item.chance <= PURPLE_ORB_THRESHOLD ? PURPLE_ORB_PLACEHOLDER_ITEM : item.chance <= GOLD_ORB_THRESHOLD ? ORB_PLACEHOLDER_ITEM : item);
+        items.push(item.chance <= PURPLE_ORB_THRESHOLD ? PURPLE_ORB_PLACEHOLDER_ITEM : item.chance <= GOLD_ORB_THRESHOLD || (item as any).nestedCaseId ? ORB_PLACEHOLDER_ITEM : item);
       }
       return items;
     });
@@ -734,7 +1054,7 @@ export default function Cases() {
     startDemoSpin(selectedCase);
   };
 
-  const isSpinning = modalMode === "opening" || modalMode === "bonus_orb" || modalMode === "bonus_spin";
+  const isSpinning = modalMode === "opening" || modalMode === "bonus_orb" || modalMode === "bonus_spin" || modalMode === "bonus_case";
 
   const closeModal = () => {
     if (isSpinning) return;
@@ -743,6 +1063,8 @@ export default function Cases() {
     setWonItems([]);
     setModalMode("info");
     setBonusReelIndices(new Set());
+    setPurpleBonusReelIndices(new Set());
+    setNestedCaseBonusReelIndices(new Set());
     setIsDemoSpin(false);
     resetReels();
   };
@@ -877,136 +1199,192 @@ export default function Cases() {
 
   const Dialogs = (
     <>
-      {/* Create Case Dialog */}
+      {/* Create Case Dialog — full screen */}
       <Dialog open={showCreateDialog} onOpenChange={(open) => { if (!open) { setShowCreateDialog(false); setCaseName(""); setDraftItems([]); setChestColor(null); setFeaturedItemUrl(null); } }}>
-        <DialogContent className="max-w-2xl bg-card border-border overflow-y-auto max-h-[90vh]">
-          <DialogTitle className="text-xl font-bold">Create a Case</DialogTitle>
-          <div className="space-y-6 pt-2">
-            {/* Case Logo */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium text-muted-foreground">Case Logo <span className="text-red-400">*</span></label>
-              <div className="flex items-start gap-5">
-                {/* Preview */}
-                <div className={`rounded-xl border-2 p-3 flex items-center justify-center transition-all ${chestColor ? "border-primary bg-primary/10" : "border-dashed border-border bg-background/40"}`} style={{ width: 88, height: 88, flexShrink: 0 }}>
-                  {chestColor ? (
-                    <CaseLogo imageUrl={featuredItemUrl ? `chest:${chestColor}|${featuredItemUrl}` : `chest:${chestColor}`} size={60} />
-                  ) : (
-                    <div className="flex flex-col items-center gap-1 text-center">
-                      <img src={chestSrc} alt="chest" style={{ width: 44, height: 44, objectFit: "contain", imageRendering: "pixelated", opacity: 0.35 }} />
-                      <span className="text-[10px] text-muted-foreground leading-tight">Pick a colour</span>
-                    </div>
-                  )}
-                </div>
-                {/* Colour swatches */}
-                <div className="flex-1">
-                  <p className="text-xs text-muted-foreground mb-2">Choose a colour for the case (required):</p>
-                  <div className="grid grid-cols-5 gap-2">
-                    {CHEST_COLORS.map((c) => (
-                      <button
-                        key={c.hex}
-                        title={c.label}
-                        onClick={() => setChestColor(c.hex)}
-                        className={`rounded-lg border-2 transition-all flex flex-col items-center gap-1 py-1.5 px-1 text-[10px] font-medium ${chestColor === c.hex ? "border-white scale-105 shadow-lg" : "border-transparent hover:border-white/40"}`}
-                      >
-                        <CaseLogo imageUrl={`chest:${c.hex}`} size={28} />
-                        <span className="text-muted-foreground">{c.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              {!chestColor && (
-                <p className="text-xs text-red-400 font-medium">You must choose a chest colour to create a case.</p>
-              )}
+        <DialogContent className="inset-0 translate-x-0 translate-y-0 left-0 top-0 max-w-none w-screen h-screen rounded-none border-0 p-0 bg-background flex flex-col overflow-hidden">
+          {/* Header bar */}
+          <div className="flex items-center justify-between px-4 sm:px-8 py-4 sm:py-5 border-b border-border bg-card/60 flex-shrink-0">
+            <DialogTitle className="text-xl sm:text-2xl font-bold">Create a Case</DialogTitle>
+            {/* Mobile tab switcher */}
+            <div className="flex md:hidden rounded-lg border border-border overflow-hidden text-sm font-semibold">
+              <button
+                onClick={() => setCreateTab("catalog")}
+                className={`px-4 py-1.5 transition-colors ${createTab === "catalog" ? "bg-primary text-white" : "bg-background text-muted-foreground"}`}
+              >
+                Catalog
+              </button>
+              <button
+                onClick={() => setCreateTab("settings")}
+                className={`px-4 py-1.5 transition-colors ${createTab === "settings" ? "bg-primary text-white" : "bg-background text-muted-foreground"}`}
+              >
+                Settings
+              </button>
+            </div>
+          </div>
 
-              {/* Featured item picker */}
-              <div className="space-y-2 pt-1">
-                <label className="text-sm font-medium text-muted-foreground">
-                  Featured Item <span className="text-xs text-muted-foreground/60">— shown in front of the chest (optional)</span>
-                </label>
-                {draftItems.length === 0 ? (
-                  <p className="text-xs text-muted-foreground/50 italic">Add items to your case below, then pick one to feature here.</p>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {draftItems.map((d) => {
-                      const isSelected = featuredItemUrl === d.catalogItem.imageUrl;
-                      return (
-                        <button
-                          key={d.catalogItem.id}
-                          onClick={() => setFeaturedItemUrl(isSelected ? null : d.catalogItem.imageUrl)}
-                          title={d.catalogItem.name}
-                          className={`flex flex-col items-center gap-1 p-2 rounded-lg border-2 transition-all ${isSelected ? "border-primary bg-primary/20 scale-105 shadow-lg" : "border-border hover:border-primary/50 bg-background/60"}`}
-                        >
-                          <img src={d.catalogItem.imageUrl} alt={d.catalogItem.name} style={{ width: 36, height: 36, objectFit: "contain", imageRendering: "pixelated" }} />
-                          <span className="text-[10px] text-muted-foreground max-w-[52px] truncate">{d.catalogItem.name.split(" ")[0]}</span>
-                        </button>
-                      );
-                    })}
+          {/* Body: side-by-side on desktop, tabbed on mobile */}
+          <div className="flex flex-1 overflow-hidden">
+
+            {/* ── Left / Settings panel ── visible always on md+, or when tab=settings on mobile */}
+            <div className={`${createTab === "settings" ? "flex" : "hidden"} md:flex w-full md:w-1/2 flex-shrink-0 md:border-r border-border flex-col overflow-y-auto`}>
+              <div className="p-4 sm:p-8 space-y-6 flex-1">
+
+                {/* Case Logo */}
+                <div className="space-y-3">
+                  <label className="text-sm font-medium text-muted-foreground">Case Logo <span className="text-red-400">*</span></label>
+                  <div className="flex items-start gap-5">
+                    <div className={`rounded-xl border-2 p-3 flex items-center justify-center transition-all ${chestColor ? "border-primary bg-primary/10" : "border-dashed border-border bg-background/40"}`} style={{ width: 96, height: 96, flexShrink: 0 }}>
+                      {chestColor ? (
+                        <CaseLogo imageUrl={featuredItemUrl ? `chest:${chestColor}|${featuredItemUrl}` : `chest:${chestColor}`} size={68} />
+                      ) : (
+                        <div className="flex flex-col items-center gap-1 text-center">
+                          <img src={chestSrc} alt="chest" style={{ width: 50, height: 50, objectFit: "contain", imageRendering: "pixelated", opacity: 0.35 }} />
+                          <span className="text-[10px] text-muted-foreground leading-tight">Pick a colour</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-xs text-muted-foreground mb-2">Choose a colour for the case (required):</p>
+                      <div className="grid grid-cols-5 gap-2">
+                        {CHEST_COLORS.map((c) => (
+                          <button
+                            key={c.hex}
+                            title={c.label}
+                            onClick={() => setChestColor(c.hex)}
+                            className={`rounded-lg border-2 transition-all flex flex-col items-center gap-1.5 py-2 px-1.5 text-[11px] font-medium ${chestColor === c.hex ? "border-white scale-105 shadow-lg" : "border-transparent hover:border-white/40"}`}
+                          >
+                            <CaseLogo imageUrl={`chest:${c.hex}`} size={44} />
+                            <span className="text-muted-foreground">{c.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
+                  {!chestColor && (
+                    <p className="text-xs text-red-400 font-medium">You must choose a chest colour to create a case.</p>
+                  )}
+
+                  {/* Featured item picker */}
+                  <div className="space-y-2 pt-1">
+                    <label className="text-sm font-medium text-muted-foreground">
+                      Featured Item <span className="text-xs text-muted-foreground/60">— shown in front of the chest (optional)</span>
+                    </label>
+                    {draftItems.length === 0 ? (
+                      <p className="text-xs text-muted-foreground/50 italic">Add items from the catalog, then pick one to feature here.</p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {draftItems.map((d) => {
+                          const isSelected = featuredItemUrl === d.catalogItem.imageUrl;
+                          return (
+                            <button
+                              key={d.catalogItem.id}
+                              onClick={() => setFeaturedItemUrl(isSelected ? null : d.catalogItem.imageUrl)}
+                              title={d.catalogItem.name}
+                              className={`flex flex-col items-center gap-1 p-2 rounded-lg border-2 transition-all ${isSelected ? "border-primary bg-primary/20 scale-105 shadow-lg" : "border-border hover:border-primary/50 bg-background/60"}`}
+                            >
+                              <img src={d.catalogItem.imageUrl} alt={d.catalogItem.name} style={{ width: 36, height: 36, objectFit: "contain", imageRendering: "pixelated" }} />
+                              <span className="text-[10px] text-muted-foreground max-w-[52px] truncate">{d.catalogItem.name.split(" ")[0]}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Case Name */}
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-muted-foreground">Case Name</label>
+                  <input type="text" value={caseName} onChange={(e) => setCaseName(e.target.value)} placeholder="e.g. My Awesome Case" maxLength={40} className="w-full rounded-md border border-border bg-background px-3 py-2.5 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+                </div>
+
+                {/* Items in Case */}
+                {draftItems.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm font-medium text-muted-foreground">Items in Case</label>
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${Math.abs(totalChance - 100) <= 0.0001 ? "bg-green-500/15 border-green-500/40 text-green-400" : totalChance > 100 ? "bg-red-500/15 border-red-500/40 text-red-400" : "bg-yellow-500/15 border-yellow-500/40 text-yellow-400"}`}>{totalChance.toFixed(4)}% / 100%</span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-border/40 overflow-hidden">
+                      <div className={`h-full rounded-full transition-all duration-200 ${Math.abs(totalChance - 100) <= 0.0001 ? "bg-green-500" : totalChance > 100 ? "bg-red-500" : "bg-yellow-500"}`} style={{ width: `${Math.min(100, totalChance)}%` }} />
+                    </div>
+                    <div className="space-y-2">
+                      {draftItems.map((d) => (
+                        <div key={d.catalogItem.id} className="flex items-center gap-3 p-3 rounded-lg border border-border bg-background/60">
+                          <img src={d.catalogItem.imageUrl} alt={d.catalogItem.name} className="w-9 h-9 object-contain flex-shrink-0" style={{ imageRendering: "pixelated" }} />
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-bold truncate">{d.catalogItem.name}</div>
+                            <div className="text-xs text-muted-foreground flex items-center gap-0.5">{fmt(d.catalogItem.value)} <GemIcon size={9} /></div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <input type="number" min={0} max={100} step={0.1} value={d.chance} onChange={(e) => updateChance(d.catalogItem.id, e.target.value)} className="w-20 rounded border border-border bg-background px-2 py-1 text-sm text-center text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+                            <span className="text-xs text-muted-foreground">%</span>
+                          </div>
+                          <button onClick={() => removeDraftItem(d.catalogItem.id)} className="text-muted-foreground hover:text-red-400 transition-colors"><Trash2 className="w-4 h-4" /></button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Estimated price */}
+                {draftItems.length >= 2 && (
+                  <div className="rounded-lg border border-border bg-background/40 px-4 py-3 flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Estimated Case Price</span>
+                    <span className="font-bold text-primary flex items-center gap-1">{fmt(estimatedPrice)} <GemIcon size={13} /></span>
+                  </div>
+                )}
+              </div>
+
+              {/* Sticky footer */}
+              <div className="p-4 sm:p-8 pt-0 space-y-2 flex-shrink-0">
+                <Button onClick={handleCreateCase} disabled={createMutation.isPending || !chestColor || !caseName.trim() || draftItems.length < 2 || Math.abs(totalChance - 100) > 0.0001} className="w-full bg-primary hover:bg-primary/90 font-bold py-5 text-base">
+                  {createMutation.isPending ? "Creating..." : "Create Case"}
+                </Button>
+                {draftItems.length >= 2 && Math.abs(totalChance - 100) > 0.0001 && (
+                  <p className={`text-center text-xs font-semibold ${totalChance > 100 ? "text-red-400" : "text-yellow-400"}`}>
+                    {totalChance > 100 ? `Over by ${(totalChance - 100).toFixed(4)}% — reduce some drop rates` : `${(100 - totalChance).toFixed(4)}% remaining — must total exactly 100%`}
+                  </p>
                 )}
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-muted-foreground">Case Name</label>
-              <input type="text" value={caseName} onChange={(e) => setCaseName(e.target.value)} placeholder="e.g. My Awesome Case" maxLength={40} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">Item Catalog — click to add</label>
-              <div className="flex flex-wrap gap-2">
-                {ITEMS_CATALOG.map((cat) => (
-                  <button key={cat.id} onClick={() => addDraftItem(cat)} className="flex items-center gap-4 px-5 py-4 rounded-lg border border-border bg-background hover:border-primary/60 hover:bg-primary/10 transition-all">
-                    <img src={cat.imageUrl} alt={cat.name} className="w-16 h-16 object-contain flex-shrink-0" style={{ imageRendering: "pixelated" }} />
-                    <div className="text-left">
-                      <div className="text-base font-bold text-foreground">{cat.name}</div>
-                      <div className="text-sm text-muted-foreground flex items-center gap-1">{fmt(cat.value)} <GemIcon size={13} /></div>
-                    </div>
-                    <Plus className="w-5 h-5 text-primary ml-2" />
-                  </button>
-                ))}
+            {/* ── Right / Catalog panel ── visible always on md+, or when tab=catalog on mobile */}
+            <div className={`${createTab === "catalog" ? "flex" : "hidden"} md:flex flex-1 flex-col overflow-hidden`}>
+              <div className="flex items-center justify-between px-4 sm:px-8 py-4 border-b border-border flex-shrink-0">
+                <span className="text-sm font-medium text-muted-foreground">Item Catalog — click to add</span>
+                <button
+                  onClick={() => setCatalogSort((s) => s === "price_desc" ? "price_asc" : "price_desc")}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border bg-background hover:border-primary/60 hover:bg-primary/10 transition-all text-xs font-semibold text-muted-foreground hover:text-foreground"
+                >
+                  <ArrowUpDown className="w-3.5 h-3.5" />
+                  Price: {catalogSort === "price_desc" ? "High → Low" : "Low → High"}
+                </button>
               </div>
-            </div>
-            {draftItems.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium text-muted-foreground">Items in Case</label>
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${Math.abs(totalChance - 100) <= 0.0001 ? "bg-green-500/15 border-green-500/40 text-green-400" : totalChance > 100 ? "bg-red-500/15 border-red-500/40 text-red-400" : "bg-yellow-500/15 border-yellow-500/40 text-yellow-400"}`}>{totalChance.toFixed(4)}% / 100%</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-border/40 overflow-hidden">
-                  <div className={`h-full rounded-full transition-all duration-200 ${Math.abs(totalChance - 100) <= 0.0001 ? "bg-green-500" : totalChance > 100 ? "bg-red-500" : "bg-yellow-500"}`} style={{ width: `${Math.min(100, totalChance)}%` }} />
-                </div>
-                <div className="space-y-2">
-                  {draftItems.map((d) => (
-                    <div key={d.catalogItem.id} className="flex items-center gap-3 p-3 rounded-lg border border-border bg-background/60">
-                      <img src={d.catalogItem.imageUrl} alt={d.catalogItem.name} className="w-9 h-9 object-contain flex-shrink-0" style={{ imageRendering: "pixelated" }} />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-bold truncate">{d.catalogItem.name}</div>
-                        <div className="text-xs text-muted-foreground flex items-center gap-0.5">{fmt(d.catalogItem.value)} <GemIcon size={9} /></div>
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-9 gap-1.5">
+                  {[...ITEMS_CATALOG].sort((a, b) => catalogSort === "price_desc" ? b.value - a.value : a.value - b.value).map((cat) => {
+                    const isSelected = draftItems.some((d) => d.catalogItem.id === cat.id);
+                    return (
+                    <button
+                      key={cat.id}
+                      onClick={() => isSelected ? removeDraftItem(cat.id) : addDraftItem(cat)}
+                      className={`flex flex-col items-center gap-1 p-1.5 rounded-lg border transition-all group ${isSelected ? "border-primary bg-primary/20 ring-1 ring-primary/40" : "border-border bg-card hover:border-primary/60 hover:bg-primary/10"}`}
+                    >
+                      <div className="w-full flex items-center justify-center" style={{ height: 36 }}>
+                        <img src={cat.imageUrl} alt={cat.name} style={{ width: 32, height: 32, objectFit: "contain", imageRendering: "pixelated" }} />
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <input type="number" min={0} max={100} step={0.1} value={d.chance} onChange={(e) => updateChance(d.catalogItem.id, e.target.value)} className="w-20 rounded border border-border bg-background px-2 py-1 text-sm text-center text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
-                        <span className="text-xs text-muted-foreground">%</span>
+                      <div className="w-full text-center space-y-0">
+                        <div className="text-[9px] font-bold text-foreground truncate leading-tight">{cat.name}</div>
+                        <div className="text-[9px] font-semibold text-muted-foreground flex items-center justify-center gap-0.5">{fmt(cat.value)} <GemIcon size={8} /></div>
                       </div>
-                      <button onClick={() => removeDraftItem(d.catalogItem.id)} className="text-muted-foreground hover:text-red-400 transition-colors"><Trash2 className="w-4 h-4" /></button>
-                    </div>
-                  ))}
+                    </button>
+                  );
+                  })}
                 </div>
               </div>
-            )}
-            {draftItems.length >= 2 && (
-              <div className="rounded-lg border border-border bg-background/40 px-4 py-3 flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Estimated Case Price</span>
-                <span className="font-bold text-primary flex items-center gap-1">{fmt(estimatedPrice)} <GemIcon size={13} /></span>
-              </div>
-            )}
-            <Button onClick={handleCreateCase} disabled={createMutation.isPending || !chestColor || !caseName.trim() || draftItems.length < 2 || Math.abs(totalChance - 100) > 0.0001} className="w-full bg-primary hover:bg-primary/90 font-bold py-5">
-              {createMutation.isPending ? "Creating..." : "Create Case"}
-            </Button>
-            {draftItems.length >= 2 && Math.abs(totalChance - 100) > 0.0001 && (
-              <p className={`text-center text-xs font-semibold ${totalChance > 100 ? "text-red-400" : "text-yellow-400"}`}>
-                {totalChance > 100 ? `Over by ${(totalChance - 100).toFixed(4)}% — reduce some drop rates` : `${(100 - totalChance).toFixed(4)}% remaining — must total exactly 100%`}
-              </p>
-            )}
+            </div>
+
           </div>
         </DialogContent>
       </Dialog>
@@ -1067,11 +1445,11 @@ export default function Cases() {
     return (
       <Layout>
         {Dialogs}
-        {/* ── Case Detail — two-column layout ── */}
-        <div className="-mx-6 -mt-6 flex min-h-[calc(100vh-4rem)]">
+        {/* ── Case Detail ── */}
+        <div className="-mx-3 sm:-mx-6 -mt-3 sm:-mt-6 flex flex-col min-h-[calc(100vh-4rem)]">
 
-          {/* ── LEFT: Back → case info → reel/strip → contents ── */}
-          <div className="flex-1 flex flex-col min-w-0 border-r border-border/30">
+          {/* ── Back → case info → reel/strip → controls → contents ── */}
+          <div className="flex-1 flex flex-col min-w-0">
 
             {/* Back button */}
             <div className="px-6 pt-5 pb-2">
@@ -1106,95 +1484,252 @@ export default function Cases() {
             </div>
 
             {/* Reel — always visible. Static 11-item preview in info/result mode, animated 60-item reel while opening */}
-            <div className="bg-black/20 border-y border-border/20">
+            <div className="border-y border-border/20" style={{ background: REEL_BG }}>
               {modalMode === "info" || (modalMode === "result" && reelItemsPerReel.length === 0) ? (
-                /* Static 11-item preview */
-                <div style={{ position: "relative", height: 148 }}>
+                openCount === 1 ? (
+                /* Single horizontal reel preview */
+                <div style={{ position: "relative", height: 168, overflow: "hidden" }}>
+                  {/* Left arrow */}
+                  <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10, pointerEvents: "none" }}>
+                    <ChevronLeft style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
+                  </div>
+                  {/* Right arrow */}
+                  <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10, pointerEvents: "none" }}>
+                    <ChevronRight style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
+                  </div>
                   <div style={{ position: "absolute", inset: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 80, background: "linear-gradient(to right, rgba(0,0,0,0.5), transparent)", zIndex: 1, pointerEvents: "none" }} />
-                    <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 80, background: "linear-gradient(to left, rgba(0,0,0,0.5), transparent)", zIndex: 1, pointerEvents: "none" }} />
-                    <div className="flex gap-2 items-center">
-                      {staticReel.map((item, i) => <ItemBox key={i} item={item} highlighted={i === 5} showPrice={false} />)}
+                    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 120, background: `linear-gradient(to right, ${REEL_BG}, transparent)`, zIndex: 1, pointerEvents: "none" }} />
+                    <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 120, background: `linear-gradient(to left, ${REEL_BG}, transparent)`, zIndex: 1, pointerEvents: "none" }} />
+                    <div className="flex gap-0 items-center">
+                      {staticReel.map((item, i) => <ReelItemBox key={i} item={item} highlighted={i === 5} rowHeight={168} />)}
                     </div>
                   </div>
                   <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: "#a78bfa", zIndex: 99, pointerEvents: "none" }} />
                 </div>
-              ) : (
-                /* Animated reel (opening / bonus_spin mode) or frozen on winning item (result mode).
-                   In bonus_orb / bonus_spin, only the bonus reel rows are special — others are frozen. */
-                <>
-                  {reelItemsPerReel.map((reelItems, idx) => {
-                    const isBonus = bonusReelIndices.has(idx);
-                    const isPurpleBonus = purpleBonusReelIndices.has(idx);
-                    const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : isBonus && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
-                    return (
-                      <div key={idx} style={{ position: "relative", borderBottom: idx < reelItemsPerReel.length - 1 ? "1px solid rgba(255,255,255,0.06)" : undefined }}>
-                        {/* Orb overlay — only for this row's bonus phase */}
-                        {modalMode === "bonus_orb" && isPurpleBonus ? (
-                          <motion.div
-                            key={`orb-purple-${idx}`}
-                            initial={{ opacity: 0, scale: 0.6 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ type: "spring", stiffness: 180, damping: 14 }}
-                            style={{ height: 148, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(168,85,247,0.18) 0%, transparent 70%)", position: "relative", overflow: "hidden" }}
-                          >
-                            {/* Lightning bolts */}
-                            {["-38px", "38px", "-20px", "20px"].map((x, li) => (
-                              <span key={li} className="lightning-bolt" style={{ position: "absolute", top: `${12 + li * 14}%`, left: `calc(50% + ${x})`, fontSize: li % 2 === 0 ? 20 : 14, animationDelay: `${li * 0.15}s` }}>⚡</span>
-                            ))}
-                            <img
-                              src={purpleOrbBaseSrc}
-                              alt="Ultra Bonus Orb"
-                              style={{ width: 80, height: 80, objectFit: "contain", imageRendering: "pixelated", filter: "hue-rotate(240deg) saturate(1.8) drop-shadow(0 0 22px rgba(168,85,247,0.95)) drop-shadow(0 0 44px rgba(168,85,247,0.5))" }}
-                            />
-                            <span className="text-sm font-black tracking-widest animate-pulse uppercase" style={{ color: "#c084fc", textShadow: "0 0 10px #a855f7" }}>⚡ Ultra Bonus! ⚡</span>
-                          </motion.div>
-                        ) : modalMode === "bonus_orb" && isBonus ? (
-                          <motion.div
-                            key={`orb-${idx}`}
-                            initial={{ opacity: 0, scale: 0.6 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ type: "spring", stiffness: 180, damping: 14 }}
-                            style={{ height: 148, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.12) 0%, transparent 70%)" }}
-                          >
-                            <img
-                              src={legendaryOrbSrc}
-                              alt="Bonus Orb"
-                              style={{ width: 80, height: 80, objectFit: "contain", imageRendering: "pixelated", filter: "drop-shadow(0 0 20px rgba(251,191,36,0.9)) drop-shadow(0 0 40px rgba(251,191,36,0.5))" }}
-                            />
-                            <span className="text-sm font-black tracking-widest text-yellow-400 animate-pulse uppercase">Bonus Round!</span>
-                          </motion.div>
-                        ) : (
-                          /* Normal reel row (opening, bonus_spin-non-bonus, result, or frozen-during-bonus_orb) */
-                          <div style={{ position: "relative", height: 148 }}>
-                            <div style={{ position: "absolute", inset: 0, overflow: "hidden", display: "flex", alignItems: "center" }}>
-                              <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 100, background: "linear-gradient(to right, var(--background), transparent)", zIndex: 1 }} />
-                              <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 100, background: "linear-gradient(to left, var(--background), transparent)", zIndex: 1 }} />
-                              <div
-                                ref={(el) => { reelRefs.current[idx] = el; }}
-                                className="flex gap-2"
-                                style={{ transform: "translateX(0)", paddingLeft: "calc(50% - 50px)" }}
-                              >
-                                {reelItems.map((item, i) => <ItemBox key={i} item={item} showPrice={false} />)}
+                ) : (
+                /* Multi-column vertical static preview — immediately reflects openCount */
+                (() => {
+                  const vc = getVConfig(openCount);
+                  return (
+                    <div style={{ display: "flex", gap: 28, justifyContent: "center", padding: "12px 20px" }}>
+                      {Array.from({ length: openCount }).map((_, idx) => {
+                        const colItems = staticReel.length >= 3
+                          ? [
+                              staticReel[idx % staticReel.length],
+                              staticReel[(idx + openCount) % staticReel.length],
+                              staticReel[(idx + openCount * 2) % staticReel.length],
+                            ]
+                          : staticReel.slice(0, 3);
+                        return (
+                          <div key={idx} style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
+                            <div style={{ position: "relative", height: vc.containerH, overflow: "hidden", borderRadius: 8, background: REEL_BG }}>
+                              <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to bottom, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
+                              <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to top, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
+                              <div style={{ position: "absolute", top: vc.paddingTop - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
+                              <div style={{ position: "absolute", top: vc.paddingTop + vc.itemH - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 3, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
+                              <div style={{ position: "absolute", top: vc.paddingTop + Math.round(vc.itemH / 2) - 1, left: 0, right: 0, height: 2, backgroundColor: "#a78bfa", zIndex: 99, pointerEvents: "none", boxShadow: "0 0 8px #a78bfa88" }} />
+                              <div style={{ display: "flex", flexDirection: "column", gap: vc.gap, paddingTop: vc.paddingTop }}>
+                                {colItems.map((item, i) => item && <VerticalReelItemBox key={i} item={item} height={vc.itemH} />)}
                               </div>
                             </div>
-                            <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: lineColor, zIndex: 99, pointerEvents: "none" }} />
                           </div>
-                        )}
-                        {/* Per-row bonus label */}
-                        {modalMode === "bonus_spin" && isPurpleBonus && (
-                          <div className="text-center text-xs font-bold animate-pulse py-1 tracking-widest uppercase" style={{ color: "#c084fc", textShadow: "0 0 8px #a855f7" }}>
-                            ⚡ Ultra Spin — Ultra Rare Only!
+                        );
+                      })}
+                    </div>
+                  );
+                })()
+                )
+              ) : (
+                /* Animated reels */
+                <>
+                  {openCount > 1 ? (
+                    /* VERTICAL columns — side by side, each spinning top-to-bottom */
+                    (() => {
+                      const vc = getVConfig(reelItemsPerReel.length || openCount);
+                      return (
+                        <div style={{ display: "flex", gap: 28, justifyContent: "center", padding: "12px 20px" }}>
+                          {reelItemsPerReel.map((reelItems, idx) => {
+                            const isBonus = bonusReelIndices.has(idx);
+                            const isPurpleBonus = purpleBonusReelIndices.has(idx);
+                            const isNestedCase = nestedCaseBonusReelIndices.has(idx);
+                            const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : (isBonus || isNestedCase) && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
+                            return (
+                              <div key={idx} style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
+                                {modalMode === "bonus_case" && bonusCaseInfo && isNestedCase ? (
+                                  <motion.div
+                                    key="bonus-case-display"
+                                    initial={{ opacity: 0, scale: 0.6 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                    style={{ height: vc.containerH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.18) 0%, transparent 70%)", borderRadius: 8 }}
+                                  >
+                                    <div style={{ width: 60, height: 60 }}>
+                                      <CaseLogo imageUrl={bonusCaseInfo.imageUrl} size={60} />
+                                    </div>
+                                    <span className="text-xs font-black animate-pulse uppercase" style={{ color: "#fbbf24" }}>🎁 Bonus Case!</span>
+                                  </motion.div>
+                                ) : modalMode === "bonus_orb" && isPurpleBonus ? (
+                                  <motion.div
+                                    key={`orb-purple-${idx}`}
+                                    initial={{ opacity: 0, scale: 0.6 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                    style={{ height: vc.containerH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(168,85,247,0.18) 0%, transparent 70%)", borderRadius: 8 }}
+                                  >
+                                    <img src={purpleOrbBaseSrc} alt="Ultra Bonus Orb" style={{ width: 60, height: 60, objectFit: "contain", imageRendering: "pixelated", filter: "hue-rotate(240deg) saturate(1.8) drop-shadow(0 0 18px rgba(168,85,247,0.95))" }} />
+                                    <span className="text-xs font-black animate-pulse uppercase" style={{ color: "#c084fc" }}>⚡ Ultra!</span>
+                                  </motion.div>
+                                ) : modalMode === "bonus_orb" && (isBonus || isNestedCase) ? (
+                                  <motion.div
+                                    key={`orb-${idx}`}
+                                    initial={{ opacity: 0, scale: 0.6 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                    style={{ height: vc.containerH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.12) 0%, transparent 70%)", borderRadius: 8 }}
+                                  >
+                                    <img src={legendaryOrbSrc} alt="Bonus Orb" style={{ width: 60, height: 60, objectFit: "contain", imageRendering: "pixelated", filter: "drop-shadow(0 0 18px rgba(251,191,36,0.9))" }} />
+                                    <span className="text-xs font-black text-yellow-400 animate-pulse uppercase">Bonus!</span>
+                                  </motion.div>
+                                ) : (
+                                  <div style={{ position: "relative", height: vc.containerH, overflow: "hidden", borderRadius: 8, background: REEL_BG }}>
+                                    <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to bottom, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
+                                    <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 60, background: `linear-gradient(to top, ${REEL_BG}, transparent)`, zIndex: 2, pointerEvents: "none" }} />
+                                    <div style={{ position: "absolute", top: vc.paddingTop - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
+                                    <div style={{ position: "absolute", top: vc.paddingTop + vc.itemH - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 3, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
+                                    <div style={{ position: "absolute", top: vc.paddingTop + Math.round(vc.itemH / 2) - 1, left: 0, right: 0, height: 2, backgroundColor: lineColor, zIndex: 99, pointerEvents: "none", boxShadow: `0 0 8px ${lineColor}88` }} />
+                                    <div
+                                      ref={(el) => { reelRefs.current[idx] = el; }}
+                                      style={{ display: "flex", flexDirection: "column", gap: vc.gap, paddingTop: vc.paddingTop }}
+                                    >
+                                      {reelItems.map((item, i) => <VerticalReelItemBox key={i} item={item} height={vc.itemH} />)}
+                                    </div>
+                                  </div>
+                                )}
+                                {modalMode === "result" && wonItems[idx] && (() => {
+                                  const wi = wonItems[idx];
+                                  const wr = rarityFromChance(wi.chance);
+                                  const hex = RARITY_HEX[wr] ?? "#888";
+                                  return (
+                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, paddingTop: 6 }}>
+                                      <div style={{ fontSize: 10, fontWeight: 800, color: hex, letterSpacing: "0.03em", textTransform: "none", maxWidth: 90, textAlign: "center", lineHeight: 1.2 }} className="truncate">{wi.name}</div>
+                                      <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3 }}>{fmt(wi.value)} <GemIcon size={11} /></div>
+                                    </div>
+                                  );
+                                })()}
+                                {modalMode === "bonus_spin" && isPurpleBonus && (
+                                  <div className="text-center text-[10px] font-bold animate-pulse mt-1 uppercase" style={{ color: "#c084fc" }}>⚡ Ultra!</div>
+                                )}
+                                {modalMode === "bonus_spin" && isNestedCase && !isPurpleBonus && (
+                                  <div className="text-center text-[10px] font-bold animate-pulse mt-1 uppercase" style={{ color: "#fbbf24" }}>🎁 Super Summer!</div>
+                                )}
+                                {modalMode === "bonus_spin" && isBonus && !isPurpleBonus && (
+                                  <div className="text-center text-[10px] font-bold text-yellow-400 animate-pulse mt-1 uppercase">🔥 Bonus!</div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    /* HORIZONTAL reel — single case with left/right arrows */
+                    <>
+                      {reelItemsPerReel.map((reelItems, idx) => {
+                        const isBonus = bonusReelIndices.has(idx);
+                        const isPurpleBonus = purpleBonusReelIndices.has(idx);
+                        const isNestedCase = nestedCaseBonusReelIndices.has(idx);
+                        const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : (isBonus || isNestedCase) && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
+                        return (
+                          <div key={idx}>
+                          <div style={{ position: "relative", height: 168, overflow: "hidden" }}>
+                            {modalMode === "bonus_case" && bonusCaseInfo ? (
+                              <motion.div
+                                key="bonus-case-display"
+                                initial={{ opacity: 0, scale: 0.6 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                style={{ height: 168, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.18) 0%, transparent 70%)" }}
+                              >
+                                <div style={{ width: 80, height: 80 }}>
+                                  <CaseLogo imageUrl={bonusCaseInfo.imageUrl} size={80} />
+                                </div>
+                                <span className="text-sm font-black tracking-widest animate-pulse uppercase" style={{ color: "#fbbf24" }}>🎁 Bonus Case!</span>
+                              </motion.div>
+                            ) : modalMode === "bonus_orb" && isPurpleBonus ? (
+                              <motion.div
+                                key={`orb-purple-${idx}`}
+                                initial={{ opacity: 0, scale: 0.6 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                style={{ height: 168, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(168,85,247,0.18) 0%, transparent 70%)", position: "relative", overflow: "hidden" }}
+                              >
+                                {["-38px", "38px", "-20px", "20px"].map((x, li) => (
+                                  <span key={li} className="lightning-bolt" style={{ position: "absolute", top: `${12 + li * 14}%`, left: `calc(50% + ${x})`, fontSize: li % 2 === 0 ? 20 : 14, animationDelay: `${li * 0.15}s` }}>⚡</span>
+                                ))}
+                                <img src={purpleOrbBaseSrc} alt="Ultra Bonus Orb" style={{ width: 80, height: 80, objectFit: "contain", imageRendering: "pixelated", filter: "hue-rotate(240deg) saturate(1.8) drop-shadow(0 0 22px rgba(168,85,247,0.95)) drop-shadow(0 0 44px rgba(168,85,247,0.5))" }} />
+                                <span className="text-sm font-black tracking-widest animate-pulse uppercase" style={{ color: "#c084fc", textShadow: "0 0 10px #a855f7" }}>⚡ Ultra Bonus! ⚡</span>
+                              </motion.div>
+                            ) : modalMode === "bonus_orb" && (isBonus || isNestedCase) ? (
+                              <motion.div
+                                key={`orb-${idx}`}
+                                initial={{ opacity: 0, scale: 0.6 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                style={{ height: 168, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.12) 0%, transparent 70%)" }}
+                              >
+                                <img src={legendaryOrbSrc} alt="Bonus Orb" style={{ width: 80, height: 80, objectFit: "contain", imageRendering: "pixelated", filter: "drop-shadow(0 0 20px rgba(251,191,36,0.9)) drop-shadow(0 0 40px rgba(251,191,36,0.5))" }} />
+                                <span className="text-sm font-black tracking-widest text-yellow-400 animate-pulse uppercase">Bonus Round!</span>
+                              </motion.div>
+                            ) : (
+                              <>
+                                {/* Left/right arrows */}
+                                <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10, pointerEvents: "none" }}>
+                                  <ChevronLeft style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
+                                </div>
+                                <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 44, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10, pointerEvents: "none" }}>
+                                  <ChevronRight style={{ color: "rgba(255,255,255,0.22)", width: 22, height: 22 }} />
+                                </div>
+                                {/* Fade gradients */}
+                                <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 120, background: `linear-gradient(to right, ${REEL_BG}, transparent)`, zIndex: 1, pointerEvents: "none" }} />
+                                <div style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 120, background: `linear-gradient(to left, ${REEL_BG}, transparent)`, zIndex: 1, pointerEvents: "none" }} />
+                                {/* Center line */}
+                                <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 3, marginLeft: -1, backgroundColor: lineColor, zIndex: 99, pointerEvents: "none" }} />
+                                {/* Reel strip */}
+                                <div
+                                  ref={(el) => { reelRefs.current[idx] = el; }}
+                                  style={{ display: "flex", gap: 0, height: "100%", paddingLeft: "calc(50% - 48px)" }}
+                                >
+                                  {reelItems.map((item, i) => <ReelItemBox key={i} item={item} rowHeight={168} />)}
+                                </div>
+                              </>
+                            )}
+                            {modalMode === "bonus_spin" && isPurpleBonus && (
+                              <div className="text-center text-xs font-bold animate-pulse py-1 tracking-widest uppercase" style={{ color: "#c084fc", textShadow: "0 0 8px #a855f7" }}>
+                                ⚡ Ultra Spin — Ultra Rare Only!
+                              </div>
+                            )}
+                            {modalMode === "bonus_spin" && isNestedCase && !isPurpleBonus && (
+                              <div className="text-center text-xs font-bold animate-pulse py-1 tracking-widest uppercase" style={{ color: "#fbbf24" }}>
+                                🎁 Super Summer Case Bonus!
+                              </div>
+                            )}
+                            {modalMode === "bonus_spin" && isBonus && (
+                              <div className="text-center text-xs font-bold text-yellow-400 animate-pulse py-1 tracking-widest uppercase">
+                                🔥 Bonus Spin — Rare Items Only!
+                              </div>
+                            )}
                           </div>
-                        )}
-                        {modalMode === "bonus_spin" && isBonus && (
-                          <div className="text-center text-xs font-bold text-yellow-400 animate-pulse py-1 tracking-widest uppercase">
-                            🔥 Bonus Spin — Rare Items Only!
+                          {modalMode === "result" && wonItems[idx] && (
+                            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, paddingTop: 6 }}>
+                              <div style={{ fontSize: 10, fontWeight: 800, color: RARITY_HEX[rarityFromChance(wonItems[idx].chance)] ?? "#888", letterSpacing: "0.03em", textTransform: "none", maxWidth: 120, textAlign: "center", lineHeight: 1.2 }} className="truncate">{wonItems[idx].name}</div>
+                              <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3 }}>{fmt(wonItems[idx].value)} <GemIcon size={11} /></div>
+                            </div>
+                          )}
                           </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                        );
+                      })}
+                    </>
+                  )}
                   {modalMode === "opening" && (
                     <div className="text-center text-xs text-muted-foreground animate-pulse py-2">
                       Opening{openCount > 1 ? ` ${openCount} cases` : ""}...
@@ -1204,8 +1739,59 @@ export default function Cases() {
               )}
             </div>
 
-            {/* Won items — result mode */}
-            {modalMode === "result" && wonItems.length > 0 && (
+            {/* ── Controls bar — count + fast mode + open button ── */}
+            <div className="border-b border-border/20 px-4 py-3 bg-card/30">
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                {/* Count buttons 1-4 */}
+                {[1, 2, 3, 4].map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => !isSpinning && setOpenCount(n)}
+                    className={`w-10 h-10 rounded-lg font-bold text-base transition-all border flex-shrink-0 ${openCount === n ? "bg-primary border-primary text-white shadow-[0_0_12px_rgba(167,139,250,0.4)]" : "border-white/15 text-muted-foreground hover:border-primary/50 hover:text-white"}`}
+                  >
+                    {n}
+                  </button>
+                ))}
+
+                {/* Fast mode */}
+                <div className="flex items-center gap-1.5 px-3 border-l border-border/40">
+                  <Zap className={`w-4 h-4 flex-shrink-0 ${fastMode ? "text-yellow-400" : "text-muted-foreground"}`} />
+                  <button
+                    onClick={() => setFastMode(!fastMode)}
+                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors flex-shrink-0 ${fastMode ? "bg-primary" : "bg-muted"}`}
+                  >
+                    <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${fastMode ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+                  </button>
+                </div>
+
+                {/* Open / status button */}
+                {!user ? (
+                  <div className="px-4 py-2 rounded-xl bg-muted text-muted-foreground text-sm font-bold">Login to Open</div>
+                ) : (user.balance ?? 0) < selectedCase.price * openCount ? (
+                  <div className="px-4 py-2 rounded-xl bg-red-500/20 border border-red-500/40 text-red-400 text-sm font-bold">Insufficient balance</div>
+                ) : (
+                  <button
+                    onClick={handleOpen}
+                    disabled={isSpinning}
+                    className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm transition-all disabled:opacity-60 shadow-[0_0_16px_rgba(167,139,250,0.3)] flex items-center gap-1.5 flex-shrink-0"
+                  >
+                    Open{openCount > 1 ? ` ${openCount}×` : ""} {fmt(selectedCase.price * openCount)} <GemIcon size={11} />{fastMode ? " ⚡" : ""}
+                  </button>
+                )}
+
+                {/* Demo spin */}
+                <button
+                  onClick={handleDemoSpin}
+                  disabled={isSpinning}
+                  className="px-4 py-2.5 rounded-xl border border-yellow-500/40 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 font-semibold text-sm transition-all disabled:opacity-60 flex-shrink-0"
+                >
+                  Demo
+                </button>
+              </div>
+            </div>
+
+            {/* Won items — result mode (only shown for multi-case opens) */}
+            {modalMode === "result" && wonItems.length > 0 && openCount > 1 && (
               <div className="flex flex-col items-center py-8 gap-5 border-b border-border/20 px-6">
                 {isDemoSpin ? (
                   <div className="flex flex-col items-center gap-1">
@@ -1213,37 +1799,13 @@ export default function Cases() {
                     <div className="text-xl font-bold text-muted-foreground">No items won</div>
                   </div>
                 ) : (
-                  <div className="text-xl font-bold">You Won!</div>
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="text-3xl font-bold italic tracking-tight text-primary">You Won</div>
+                    <div className="flex items-center gap-2 text-3xl font-bold text-white">
+                      {fmt(wonItems.reduce((s, i) => s + i.value, 0))} <GemIcon size={22} />
+                    </div>
+                  </div>
                 )}
-                <div className="flex flex-wrap justify-center gap-4 w-full">
-                  {wonItems.map((item, idx) => {
-                    const wr = rarityFromChance(item.chance);
-                    const hex = RARITY_HEX[wr] ?? "#555";
-                    return (
-                      <motion.div
-                        key={idx}
-                        initial={{ scale: 0.7, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ type: "spring", stiffness: 200, delay: idx * 0.08 }}
-                        className="rounded-xl bg-card/80 flex flex-col items-center gap-2 p-5 min-w-[130px]"
-                        style={{ border: `2px solid ${hex}`, boxShadow: `0 0 24px ${hex}33` }}
-                      >
-                        <div style={{ filter: `drop-shadow(0 0 8px ${hex}66)` }}>
-                          <ItemThumbnail item={item} size="lg" />
-                        </div>
-                        <div className="text-center">
-                          <div className="font-bold text-sm leading-tight">{item.name}</div>
-                          <div className="text-muted-foreground flex items-center justify-center gap-0.5 mt-0.5 text-xs">{fmt(item.value)} <GemIcon size={10} /></div>
-                          <div className="text-[10px] font-bold mt-0.5" style={{ color: hex }}>{getRarityLabel(wr)}</div>
-                        </div>
-                      </motion.div>
-                    );
-                  })}
-                </div>
-                <div className="flex gap-3">
-                  <Button variant="outline" className="px-7" onClick={handleOpenAgain}>Open Again</Button>
-                  <Button className="px-7 bg-primary hover:bg-primary/90" onClick={closeModal}>Close</Button>
-                </div>
               </div>
             )}
 
@@ -1283,32 +1845,31 @@ export default function Cases() {
                           className="relative flex flex-col items-center bg-card/60 rounded-xl pt-3 pb-0 px-1.5 overflow-visible hover:bg-card/90 transition-colors"
                           style={{ borderBottom: `3px solid ${hex}`, boxShadow: bottomGlow }}
                         >
-                          {/* Rarity smoke from bottom border — mythic/legendary only */}
-                          {(rarity === "mythic" || rarity === "legendary") && SMOKE_PARTICLES.map((p, si) => (
-                            <div
+                          {/* Rarity stars — mythic/legendary only */}
+                          {(rarity === "mythic" || rarity === "legendary") && STAR_PARTICLES.map((p, si) => (
+                            <span
                               key={si}
                               style={{
                                 position: "absolute",
-                                bottom: -4,
-                                left: `${28 + si * 21}%`,
-                                marginLeft: -(p.size / 2),
-                                width: p.size,
-                                height: p.size,
-                                borderRadius: "50%",
-                                backgroundColor: hex,
-                                filter: "blur(3.5px)",
-                                animation: `item-smoke-rise 2.4s ease-out ${p.delay} infinite`,
+                                top: p.top,
+                                left: p.left,
+                                fontSize: p.size,
+                                color: hex,
+                                textShadow: `0 0 6px ${hex}, 0 0 14px ${hex}99`,
+                                animation: `star-twinkle ${p.duration} ease-in-out ${p.delay} infinite`,
                                 pointerEvents: "none",
                                 zIndex: 10,
+                                userSelect: "none",
+                                lineHeight: 1,
                               }}
-                            />
+                            >✦</span>
                           ))}
                           <div className="w-14 h-14 flex items-center justify-center mb-2" style={{ filter: `drop-shadow(0 0 10px ${hex}30)` }}>
                             <ItemThumbnail item={item} size="lg" />
                           </div>
-                          <div className="text-[11px] font-bold text-center leading-tight mb-0.5 w-full truncate px-0.5">{item.name}</div>
-                          <div className="text-[10px] text-muted-foreground flex items-center gap-0.5 mb-0.5">{fmt(item.value)} <GemIcon size={8} /></div>
-                          <div className="text-[10px] font-bold mb-2" style={{ color: hex }}>{item.chance}%</div>
+                          <div className="text-[22px] font-bold text-center leading-tight mb-1 w-full truncate px-0.5">{item.name}</div>
+                          <div className="text-sm font-extrabold text-muted-foreground flex items-center gap-1 mb-0.5">{fmt(item.value)} <GemIcon size={11} /></div>
+                          <div className="text-sm font-extrabold mb-2" style={{ color: hex }}>{item.chance}%</div>
                         </div>
                       );
                     })}
@@ -1398,81 +1959,6 @@ export default function Cases() {
               </div>
           </div>
 
-          {/* ── RIGHT: quantity selector + open button ── */}
-          <div className="w-56 flex-shrink-0 flex flex-col items-center gap-5 px-6 pt-8 pb-6">
-            {/* Fast mode toggle */}
-            <div className="flex items-center gap-2 w-full justify-center">
-              <Zap className={`w-4 h-4 ${fastMode ? "text-yellow-400" : "text-muted-foreground"}`} />
-              <span className="text-sm text-muted-foreground">Fast</span>
-              <button
-                onClick={() => setFastMode(!fastMode)}
-                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${fastMode ? "bg-primary" : "bg-muted"}`}
-              >
-                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${fastMode ? "translate-x-[18px]" : "translate-x-0.5"}`} />
-              </button>
-            </div>
-
-            {/* Quantity grid */}
-            <div className="grid grid-cols-2 gap-2 w-full">
-              {[1, 2, 3, 4].map((n) => (
-                <button
-                  key={n}
-                  onClick={() => setOpenCount(n)}
-                  className={`h-12 rounded-xl font-bold text-lg transition-all border ${openCount === n ? "bg-primary border-primary text-white shadow-[0_0_16px_rgba(167,139,250,0.4)]" : "border-white/15 text-muted-foreground hover:border-primary/50 hover:text-white"}`}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-
-            {/* Price per open */}
-            <div className="text-xs text-muted-foreground flex items-center gap-1">
-              {openCount > 1 && <><span>{openCount}×</span></>}
-              {fmt(selectedCase.price * openCount)} <GemIcon size={10} />
-            </div>
-
-            {/* Open / status button */}
-            {!user ? (
-              <div className="w-full flex flex-col gap-2">
-                <div className="w-full text-center px-4 py-3 rounded-xl bg-muted text-muted-foreground text-sm font-bold">Login to Open</div>
-                <button
-                  onClick={handleDemoSpin}
-                  disabled={isSpinning}
-                  className="w-full py-2.5 rounded-xl border border-yellow-500/40 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 font-semibold text-sm transition-all disabled:opacity-60"
-                >
-                  Demo Spin
-                </button>
-              </div>
-            ) : (user.balance ?? 0) < selectedCase.price * openCount ? (
-              <div className="w-full flex flex-col gap-2">
-                <div className="w-full text-center px-4 py-3 rounded-xl bg-red-500/20 border border-red-500/40 text-red-400 text-sm font-bold">Insufficient balance</div>
-                <button
-                  onClick={handleDemoSpin}
-                  disabled={isSpinning}
-                  className="w-full py-2.5 rounded-xl border border-yellow-500/40 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 font-semibold text-sm transition-all disabled:opacity-60"
-                >
-                  Demo Spin
-                </button>
-              </div>
-            ) : (
-              <div className="w-full flex flex-col gap-2">
-                <button
-                  onClick={handleOpen}
-                  disabled={openMutation.isPending || isSpinning}
-                  className="w-full py-3 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-base transition-all disabled:opacity-60 shadow-[0_0_20px_rgba(167,139,250,0.3)]"
-                >
-                  Open{fastMode ? " ⚡" : ""}
-                </button>
-                <button
-                  onClick={handleDemoSpin}
-                  disabled={isSpinning}
-                  className="w-full py-2.5 rounded-xl border border-yellow-500/40 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 font-semibold text-sm transition-all disabled:opacity-60"
-                >
-                  Demo Spin
-                </button>
-              </div>
-            )}
-          </div>
         </div>
       </Layout>
     );
@@ -1483,27 +1969,29 @@ export default function Cases() {
       {Dialogs}
       <div className="max-w-6xl mx-auto space-y-10">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold flex items-center gap-2"><Package className="text-primary w-8 h-8" /> Cases</h1>
-          <div className="flex items-center gap-3">
-            <Button variant="outline" onClick={() => setShowFavourites(true)} className={`border-border hover:border-yellow-400/60 flex items-center gap-2 ${favouriteIds.size > 0 ? "text-yellow-400 border-yellow-400/40" : ""}`}>
-              <Star className={`w-4 h-4 ${favouriteIds.size > 0 ? "fill-yellow-400 text-yellow-400" : ""}`} />
-              Favourites
-              {favouriteIds.size > 0 && <span className="ml-1 bg-yellow-400/20 text-yellow-400 text-xs font-bold px-1.5 py-0.5 rounded-full">{favouriteIds.size}</span>}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><Package className="text-primary w-7 h-7 sm:w-8 sm:h-8" /> Cases</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button variant="outline" size="sm" onClick={() => setShowFavourites(true)} className={`border-border hover:border-yellow-400/60 flex items-center gap-1.5 ${favouriteIds.size > 0 ? "text-yellow-400 border-yellow-400/40" : ""}`}>
+              <Star className={`w-4 h-4 flex-shrink-0 ${favouriteIds.size > 0 ? "fill-yellow-400 text-yellow-400" : ""}`} />
+              <span className="hidden sm:inline">Favourites</span>
+              {favouriteIds.size > 0 && <span className="bg-yellow-400/20 text-yellow-400 text-xs font-bold px-1.5 py-0.5 rounded-full">{favouriteIds.size}</span>}
             </Button>
             {user && (
-              <Button variant="outline" onClick={() => setShowMyCases(true)} className="border-border hover:border-primary/60 flex items-center gap-2">
-                <Package className="w-4 h-4" />
-                My Cases {myCases.length > 0 && <span className="ml-1 bg-primary/20 text-primary text-xs font-bold px-1.5 py-0.5 rounded-full">{myCases.length}</span>}
+              <Button variant="outline" size="sm" onClick={() => setShowMyCases(true)} className="border-border hover:border-primary/60 flex items-center gap-1.5">
+                <Package className="w-4 h-4 flex-shrink-0" />
+                <span className="hidden sm:inline">My Cases</span>
+                {myCases.length > 0 && <span className="bg-primary/20 text-primary text-xs font-bold px-1.5 py-0.5 rounded-full">{myCases.length}</span>}
               </Button>
             )}
-            <Button onClick={openCreateDialog} className="bg-primary hover:bg-primary/90 font-bold flex items-center gap-2">
-              <Plus className="w-4 h-4" /> Create a Case
+            <Button size="sm" onClick={openCreateDialog} className="bg-primary hover:bg-primary/90 font-bold flex items-center gap-1.5">
+              <Plus className="w-4 h-4 flex-shrink-0" />
+              <span className="hidden sm:inline">Create a Case</span>
             </Button>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Fast Mode</span>
-              <button onClick={() => setFastMode(!fastMode)} className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${fastMode ? "bg-primary" : "bg-muted"}`}>
-                <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${fastMode ? "translate-x-6" : "translate-x-1"}`} />
+            <div className="flex items-center gap-1.5">
+              <span className="hidden sm:block text-sm text-muted-foreground">Fast Mode</span>
+              <button onClick={() => setFastMode(!fastMode)} className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${fastMode ? "bg-primary" : "bg-muted"}`}>
+                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${fastMode ? "translate-x-[18px]" : "translate-x-0.5"}`} />
               </button>
               <Zap className={`w-4 h-4 ${fastMode ? "text-yellow-400" : "text-muted-foreground"}`} />
             </div>
@@ -1519,6 +2007,15 @@ export default function Cases() {
                 <Lock className="w-5 h-5 text-primary" />
                 <h2 className="text-xl font-bold text-foreground">CaseTopia Cases</h2>
                 <div className="h-px flex-1 bg-border" />
+                <button
+                  onClick={() => setOfficialSortDir(d => d === "asc" ? "desc" : "asc")}
+                  className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-lg border border-border bg-background/60 text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
+                >
+                  {officialSortDir === "asc" ? "Low → High" : "High → Low"}
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className={officialSortDir === "desc" ? "rotate-180 transition-transform" : "transition-transform"}>
+                    <path d="M2 4.5L6 8L10 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </button>
               </div>
               <CaseGrid caseList={bettopiacases} />
             </section>
@@ -1560,11 +2057,12 @@ export default function Cases() {
 }
 
 function weightedRandom(items: CaseItem[]): CaseItem {
-  const rand = Math.random() * 100;
+  const total = items.reduce((s, i) => s + i.chance, 0);
+  const rand = Math.random() * total;
   let cumulative = 0;
   for (const item of items) {
     cumulative += item.chance;
-    if (rand <= cumulative) return item;
+    if (rand < cumulative) return item;
   }
   return items[items.length - 1];
 }

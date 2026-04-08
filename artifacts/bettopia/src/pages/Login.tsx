@@ -25,7 +25,7 @@ export default function Login() {
         setLocation("/");
       },
       onError: (err: any) => {
-        toast({ title: "Error logging in", description: err.error || "Unknown error", variant: "destructive" });
+        toast({ title: "Error logging in", description: err.data?.error || err.message || "Unknown error", variant: "destructive" });
       }
     });
   };

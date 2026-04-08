@@ -7,6 +7,7 @@ import { Trophy, Coins, Calendar, ArrowUpRight, Camera, TrendingUp, TrendingDown
 import { GemIcon } from "../components/GemIcon";
 import { UserAvatar } from "../components/UserAvatar";
 import { format } from "date-fns";
+import { getTierColor } from "../lib/tierColor";
 
 export default function Profile() {
   const { user, token, updateUser } = useAuth();
@@ -79,7 +80,8 @@ export default function Profile() {
             <CardContent className="p-8 flex flex-col items-center text-center gap-4">
               <div className="relative">
                 <div
-                  className="w-32 h-32 rounded-full bg-primary/20 border-4 border-primary/50 flex items-center justify-center overflow-hidden cursor-pointer group"
+                  className="w-32 h-32 rounded-full bg-primary/20 flex items-center justify-center overflow-hidden cursor-pointer group"
+                  style={{ border: `4px solid ${getTierColor(profileData.level || 1)}` }}
                   onClick={handleAvatarClick}
                   title="Click to change your profile picture"
                 >
@@ -88,7 +90,10 @@ export default function Profile() {
                     <Camera className="w-8 h-8 text-white" />
                   </div>
                 </div>
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full border-2 border-background whitespace-nowrap">
+                <div
+                  className="absolute -bottom-2 left-1/2 -translate-x-1/2 text-xs font-bold px-3 py-1 rounded-full border-2 border-background whitespace-nowrap"
+                  style={{ background: getTierColor(profileData.level || 1), color: (profileData.level || 1) >= 150 ? "#000" : "#fff" }}
+                >
                   LVL {profileData.level || 1}
                 </div>
                 <input
