@@ -69,10 +69,23 @@ export function TipNotification({ message, onDismiss }: TipNotificationProps) {
 
           <div className="flex-1 min-w-0">
             <p className="text-yellow-300 font-black text-base leading-tight tracking-wide uppercase">
-              Tip Received!
+              Gifted!
             </p>
-            <p className="text-white text-sm font-semibold mt-1 leading-snug break-words">
-              {message}
+            <p className="text-white text-sm font-semibold mt-1 leading-snug break-words flex items-center flex-wrap gap-x-1">
+              {message.split(/\bDL\b/).map((part, i, arr) => (
+                <React.Fragment key={i}>
+                  {part}
+                  {i < arr.length - 1 && (
+                    <img
+                      src={dlIconSrc}
+                      alt="DL"
+                      width={14}
+                      height={14}
+                      style={{ imageRendering: "pixelated", display: "inline-block", verticalAlign: "middle" }}
+                    />
+                  )}
+                </React.Fragment>
+              ))}
             </p>
           </div>
 
