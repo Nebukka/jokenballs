@@ -41,12 +41,24 @@ function renderMessageWithMentions(
   });
 }
 
+// Generate a stable session ID for this browser session
+function getSessionId(): string {
+  const key = "__ct_sid";
+  let id = sessionStorage.getItem(key);
+  if (!id) {
+    id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    sessionStorage.setItem(key, id);
+  }
+  return id;
+}
+
 export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [message, setMessage] = useState("");
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [onlineCount, setOnlineCount] = useState(1);
 
   const { data: messages = [] } = useGetChatMessages({
     query: {
@@ -55,10 +67,26 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
     }
   });
 
-  const onlineCount = React.useMemo(() => {
-    const unique = new Set(messages.slice(-50).map((m) => m.username));
-    return Math.max(unique.size, 1);
-  }, [messages]);
+  // Heartbeat: ping the server every 30 s to register this session as online
+  useEffect(() => {
+    const sessionId = getSessionId();
+    const beat = async () => {
+      try {
+        const res = await fetch("/api/presence/heartbeat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setOnlineCount(Math.max(1, data.count));
+        }
+      } catch {}
+    };
+    beat(); // fire immediately
+    const id = setInterval(beat, 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   const sendMessage = useSendChatMessage();
   const [cooldown, setCooldown] = useState(0);

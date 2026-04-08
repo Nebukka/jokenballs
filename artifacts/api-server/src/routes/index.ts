@@ -9,6 +9,7 @@ import leaderboardRouter from "./leaderboard";
 import betsRouter from "./bets";
 import usersRouter from "./users";
 import notificationsRouter from "./notifications";
+import presenceRouter from "./presence";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(leaderboardRouter);
 router.use(betsRouter);
 router.use(usersRouter);
 router.use(notificationsRouter);
+router.use(presenceRouter);
 
 export default router;
