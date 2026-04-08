@@ -56,7 +56,7 @@ async function getSummerCaseItems(superSummerId: number) {
     { id: "occeans_eternal_wake", name: "Occean's Eternal Wake", color: "#00bcd4", value: 80, chance: 2, rarity: "mythic", imageUrl: "/api/assets/occean's_eternal_wake_1775619718793.webp" },
     { id: "sandcastle", name: "Sandcastle", color: "#fbc02d", value: 120, chance: 1, rarity: "legendary", imageUrl: "/api/assets/sandcastle_1775619849193.webp" },
     { id: "barbecue_grill", name: "Barbecue Grill", color: "#424242", value: 1.8, chance: 7, rarity: "epic", imageUrl: "/api/assets/barbecue_grill_1775620074952.webp" },
-    { id: "nested_case_" + superSummerId, name: "Super Summer Case", color: "#ffa726", value: 334.8805, chance: 0.2, rarity: "legendary", imageUrl: "chest:#DC2626|/api/assets/neptune's_tridemt_1775542674170.webp", nestedCaseId: superSummerId },
+    { id: "nested_case_" + superSummerId, name: "Super Summer", color: "#ffa726", value: 334.8805, chance: 0.2, rarity: "legendary", imageUrl: "chest:#DC2626|/api/assets/neptune's_tridemt_1775542674170.webp", nestedCaseId: superSummerId },
   ];
 }
 
