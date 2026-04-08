@@ -4,6 +4,21 @@ import { logger } from "./lib/logger";
 
 const OFFICIAL_CASES = [
   {
+    name: "Lucky Day",
+    imageUrl: "chest:#7C3AED|/api/assets/l_drag_1775619570342.webp",
+    price: 0.1808,
+    category: "community",
+    isCommunity: false,
+    createdById: null,
+    createdByName: null,
+    items: [
+      { id: "dirt_block", name: "Dirt Block", color: "#795548", value: 0.01, chance: 99.988, rarity: "common", imageUrl: "/api/assets/ItemSprites_1775515530120.webp" },
+      { id: "toxic_waste", name: "Toxic Waste", color: "#76ff03", value: 800, chance: 0.01, rarity: "legendary", imageUrl: "/api/assets/toxic_waste_1775542150980.webp" },
+      { id: "dragon_of_legend", name: "Dragon Of Legend", color: "#9c27b0", value: 3000, chance: 0.001, rarity: "legendary", imageUrl: "/api/assets/l_drag_1775619570342.webp" },
+      { id: "raymans_fist", name: "Rayman's Fist", color: "#e0e0e0", value: 5000, chance: 0.001, rarity: "legendary", imageUrl: "/api/assets/raymans_fist_1775521703679.webp" },
+    ],
+  },
+  {
     name: "Super Summer",
     imageUrl: "chest:#DC2626|/api/assets/neptune's_tridemt_1775542674170.webp",
     price: 334.8805,
