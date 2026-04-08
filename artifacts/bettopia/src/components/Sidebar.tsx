@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useGetChatMessages, useSendChatMessage } from "@workspace/api-client-react";
+import { useGetChatMessages, useSendChatMessage, getGetChatMessagesQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
@@ -55,6 +56,7 @@ function getSessionId(): string {
 export function Sidebar({ isOpen, onToggle }: SidebarProps) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [message, setMessage] = useState("");
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -114,16 +116,37 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
       return;
     }
     const trimmed = message.trim();
+
+    const isCommand = trimmed.startsWith("/");
+    if (!isCommand) {
+      const optimisticMsg = {
+        id: `optimistic-${Date.now()}`,
+        userId: user.id,
+        username: user.username,
+        avatar: (user as any).avatar ?? undefined,
+        message: trimmed,
+        createdAt: new Date().toISOString(),
+      };
+      const queryKey = getGetChatMessagesQueryKey();
+      queryClient.setQueryData(queryKey, (old: any[] = []) => [...old, optimisticMsg]);
+      setMessage("");
+    }
+
     sendMessage.mutate({ data: { message: trimmed } }, {
       onSuccess: (data: any) => {
-        setMessage("");
+        if (isCommand) setMessage("");
         if (data?.system) {
           toast({ title: data.message, duration: 4000 });
         } else {
           setCooldown(5);
+          queryClient.invalidateQueries({ queryKey: getGetChatMessagesQueryKey() });
         }
       },
       onError: (err: any) => {
+        if (!isCommand) {
+          queryClient.invalidateQueries({ queryKey: getGetChatMessagesQueryKey() });
+          setMessage(trimmed);
+        }
         const msg = err?.response?.data?.error ?? err?.message ?? "Failed to send.";
         toast({ title: msg, variant: "destructive", duration: 3000 });
       },

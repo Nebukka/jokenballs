@@ -190,7 +190,7 @@ export default function Mines() {
   };
 
   const handleReveal = (index: number) => {
-    if (!gameId || isGameOver || revealedTiles[index]) return;
+    if (!gameId || isGameOver || revealedTiles[index] || revealMutation.isPending) return;
 
     revealMutation.mutate({ data: { gameId, tileIndex: index } }, {
       onSuccess: (res) => {
@@ -218,7 +218,12 @@ export default function Mines() {
         }
       },
       onError: (err: any) => {
-        toast({ title: "Error revealing tile", description: err.data?.error || err.message || "Unknown error", variant: "destructive" });
+        const errMsg: string = err.data?.error || err.message || "Unknown error";
+        if (errMsg.toLowerCase().includes("not active") || errMsg.toLowerCase().includes("not found")) {
+          setIsGameOver(true);
+          setGameId(null);
+        }
+        toast({ title: "Error revealing tile", description: errMsg, variant: "destructive" });
       }
     });
   };
