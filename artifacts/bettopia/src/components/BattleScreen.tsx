@@ -758,48 +758,54 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
 
           {/* Player columns — reel area */}
           <div className="flex-shrink-0 flex items-stretch border-b border-border/20" style={{ background: REEL_BG }}>
-            {teamIndices.map((teamIdx, ti) => {
-              const teamPlayers = players.filter((p) => p.teamIndex === teamIdx);
-              return (
-                <React.Fragment key={teamIdx}>
-                  {ti > 0 && (
-                    <div className="flex-shrink-0 flex items-center justify-center border-x border-border/20 bg-background/30" style={{ width: 28 }}>
-                      <span className="text-[10px] font-black text-muted-foreground/30 [writing-mode:vertical-lr]">VS</span>
-                    </div>
-                  )}
-                  {teamPlayers.map((player) => {
-                    const isWinner = winnerTeamIndex !== undefined && player.teamIndex === winnerTeamIndex;
-                    const isLoser = winnerTeamIndex !== undefined && !isWinner;
-                    const roundResult = phase === "tiebreaker"
-                      ? tiebreakerRoundData?.results.find((r) => String(r.userId) === String(player.userId))?.item ?? null
-                      : currentRoundData?.results.find((r) => String(r.userId) === String(player.userId))?.item ?? null;
-                    const revealedItems = rounds.slice(0, revealedRounds).map((r, ri) => {
-                      const item = r.results.find((res) => String(res.userId) === String(player.userId))?.item;
-                      if (!item) return null;
-                      const catalogItem = animBattle.cases?.[ri]?.items.find((ci) => ci.id === item.id || (ci.name === item.name && ci.value === item.value));
-                      return { item, chance: catalogItem?.chance };
-                    }).filter(Boolean) as { item: BattleItem; chance?: number }[];
+            {(() => {
+              // Only the first rendered reel column produces sounds so they don't stack
+              let colIdx = 0;
+              return teamIndices.map((teamIdx, ti) => {
+                const teamPlayers = players.filter((p) => p.teamIndex === teamIdx);
+                return (
+                  <React.Fragment key={teamIdx}>
+                    {ti > 0 && (
+                      <div className="flex-shrink-0 flex items-center justify-center border-x border-border/20 bg-background/30" style={{ width: 28 }}>
+                        <span className="text-[10px] font-black text-muted-foreground/30 [writing-mode:vertical-lr]">VS</span>
+                      </div>
+                    )}
+                    {teamPlayers.map((player) => {
+                      const isAudioCol = colIdx === 0;
+                      colIdx++;
+                      const isWinner = winnerTeamIndex !== undefined && player.teamIndex === winnerTeamIndex;
+                      const isLoser = winnerTeamIndex !== undefined && !isWinner;
+                      const roundResult = phase === "tiebreaker"
+                        ? tiebreakerRoundData?.results.find((r) => String(r.userId) === String(player.userId))?.item ?? null
+                        : currentRoundData?.results.find((r) => String(r.userId) === String(player.userId))?.item ?? null;
+                      const revealedItems = rounds.slice(0, revealedRounds).map((r, ri) => {
+                        const item = r.results.find((res) => String(res.userId) === String(player.userId))?.item;
+                        if (!item) return null;
+                        const catalogItem = animBattle.cases?.[ri]?.items.find((ci) => ci.id === item.id || (ci.name === item.name && ci.value === item.value));
+                        return { item, chance: catalogItem?.chance };
+                      }).filter(Boolean) as { item: BattleItem; chance?: number }[];
 
-                    return (
-                      <PlayerColumn
-                        key={player.userId}
-                        player={player}
-                        caseItems={caseItemsForRound}
-                        currentRoundResult={roundResult}
-                        revealedItems={revealedItems}
-                        spinning={(spinning && phase === "playing") || tiebreakerSpinning}
-                        isWinner={isWinner}
-                        isLoser={isLoser}
-                        showWinner={showWinner}
-                        round={phase === "tiebreaker" ? currentRound + 1000 : currentRound}
-                        audioCtx={audioCtxRef.current}
-                        mutedRef={mutedRef}
-                      />
-                    );
-                  })}
-                </React.Fragment>
-              );
-            })}
+                      return (
+                        <PlayerColumn
+                          key={player.userId}
+                          player={player}
+                          caseItems={caseItemsForRound}
+                          currentRoundResult={roundResult}
+                          revealedItems={revealedItems}
+                          spinning={(spinning && phase === "playing") || tiebreakerSpinning}
+                          isWinner={isWinner}
+                          isLoser={isLoser}
+                          showWinner={showWinner}
+                          round={phase === "tiebreaker" ? currentRound + 1000 : currentRound}
+                          audioCtx={isAudioCol ? audioCtxRef.current : null}
+                          mutedRef={mutedRef}
+                        />
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              });
+            })()}
           </div>
         </div>
       )}
