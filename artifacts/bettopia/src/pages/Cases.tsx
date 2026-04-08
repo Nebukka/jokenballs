@@ -311,7 +311,7 @@ function VerticalReelItemBox({ item, height = 108 }: { item: CaseItem; height?: 
   );
 }
 
-type ModalMode = "info" | "opening" | "bonus_orb" | "bonus_spin" | "result";
+type ModalMode = "info" | "opening" | "bonus_orb" | "bonus_spin" | "bonus_case" | "result";
 
 interface DraftItem {
   catalogItem: CatalogItem;
@@ -334,6 +334,7 @@ export default function Cases() {
   const [bonusReelIndices, setBonusReelIndices] = useState<Set<number>>(new Set());
   const [purpleBonusReelIndices, setPurpleBonusReelIndices] = useState<Set<number>>(new Set());
   const [nestedCaseBonusReelIndices, setNestedCaseBonusReelIndices] = useState<Set<number>>(new Set());
+  const [bonusCaseInfo, setBonusCaseInfo] = useState<{ name: string; imageUrl: string } | null>(null);
   const [isDemoSpin, setIsDemoSpin] = useState(false);
   const [staticReel, setStaticReel] = useState<CaseItem[]>([]);
   const [fastMode, setFastMode] = useState(false);
@@ -903,8 +904,18 @@ export default function Cases() {
             }, []);
 
             if (nestedResultIndices.length > 0) {
-              // Bonus spin won a nested case — start the nested case spin
+              // Bonus spin won a nested case — show "Bonus Case!" screen then spin
               playBonusSwoosh();
+
+              // Gather nested case display info from the first nested result
+              const firstNestedCaseId = (finalWonItems[nestedResultIndices[0]] as any).nestedCaseId;
+              const firstNestedCase = (cases as any[]).find((nc: any) => String(nc.id) === String(firstNestedCaseId));
+              setBonusCaseInfo(firstNestedCase ? { name: firstNestedCase.name, imageUrl: firstNestedCase.imageUrl } : null);
+              setBonusReelIndices(new Set());
+              setPurpleBonusReelIndices(new Set());
+              setNestedCaseBonusReelIndices(new Set(nestedResultIndices));
+              setModalMode("bonus_case");
+
               const nestedFinalWonItems = [...finalWonItems];
               const nestedPerReel = bonusPerReel.map((items, idx) => {
                 if (!nestedResultIndices.includes(idx)) return items;
@@ -919,20 +930,19 @@ export default function Cases() {
                 return nestedItems;
               });
 
-              // Reset nested reels to start position
-              reelRefs.current.forEach((ref, idx) => {
-                if (ref && nestedResultIndices.includes(idx)) {
-                  ref.style.transition = "none";
-                  ref.style.transform = isVertical ? "translateY(0)" : "translateX(0)";
-                }
-              });
+              setTimeout(() => {
+                // Reset nested reels to start position
+                reelRefs.current.forEach((ref, idx) => {
+                  if (ref && nestedResultIndices.includes(idx)) {
+                    ref.style.transition = "none";
+                    ref.style.transform = isVertical ? "translateY(0)" : "translateX(0)";
+                  }
+                });
+                setReelItemsPerReel(nestedPerReel);
+                setModalMode("bonus_spin");
+              }, 2000);
 
-              setBonusReelIndices(new Set());
-              setPurpleBonusReelIndices(new Set());
-              setNestedCaseBonusReelIndices(new Set(nestedResultIndices));
-              setReelItemsPerReel(nestedPerReel);
-              setModalMode("bonus_spin");
-
+              const BONUS_CASE_DELAY = 2000;
               setTimeout(() => {
                 nestedResultIndices.forEach(idx => {
                   const ref = reelRefs.current[idx];
@@ -951,7 +961,7 @@ export default function Cases() {
                     }
                   }
                 });
-              }, 50);
+              }, BONUS_CASE_DELAY + 50);
 
               setTimeout(() => {
                 nestedResultIndices.forEach(idx => {
@@ -966,7 +976,7 @@ export default function Cases() {
                     }
                   }
                 });
-              }, bonusDuration + 60);
+              }, BONUS_CASE_DELAY + bonusDuration + 60);
 
               setTimeout(() => {
                 stopTickMonitors();
@@ -977,8 +987,9 @@ export default function Cases() {
                 setBonusReelIndices(new Set());
                 setPurpleBonusReelIndices(new Set());
                 setNestedCaseBonusReelIndices(new Set());
+                setBonusCaseInfo(null);
                 if (!isDemo) refreshUser();
-              }, bonusDuration + 400);
+              }, BONUS_CASE_DELAY + bonusDuration + 400);
 
             } else {
               playStopClick();
@@ -1038,7 +1049,7 @@ export default function Cases() {
     startDemoSpin(selectedCase);
   };
 
-  const isSpinning = modalMode === "opening" || modalMode === "bonus_orb" || modalMode === "bonus_spin";
+  const isSpinning = modalMode === "opening" || modalMode === "bonus_orb" || modalMode === "bonus_spin" || modalMode === "bonus_case";
 
   const closeModal = () => {
     if (isSpinning) return;
@@ -1536,7 +1547,20 @@ export default function Cases() {
                             const lineColor = isPurpleBonus && modalMode === "bonus_spin" ? "#a855f7" : (isBonus || isNestedCase) && modalMode === "bonus_spin" ? "#fbbf24" : "#a78bfa";
                             return (
                               <div key={idx} style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
-                                {modalMode === "bonus_orb" && isPurpleBonus ? (
+                                {modalMode === "bonus_case" && bonusCaseInfo ? (
+                                  <motion.div
+                                    key="bonus-case-display"
+                                    initial={{ opacity: 0, scale: 0.6 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                    style={{ height: vc.containerH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.18) 0%, transparent 70%)", borderRadius: 8 }}
+                                  >
+                                    <div style={{ width: 60, height: 60 }}>
+                                      <CaseLogo imageUrl={bonusCaseInfo.imageUrl} size={60} />
+                                    </div>
+                                    <span className="text-xs font-black animate-pulse uppercase" style={{ color: "#fbbf24" }}>🎁 Bonus Case!</span>
+                                  </motion.div>
+                                ) : modalMode === "bonus_orb" && isPurpleBonus ? (
                                   <motion.div
                                     key={`orb-purple-${idx}`}
                                     initial={{ opacity: 0, scale: 0.6 }}
@@ -1610,7 +1634,20 @@ export default function Cases() {
                         return (
                           <div key={idx}>
                           <div style={{ position: "relative", height: 168, overflow: "hidden" }}>
-                            {modalMode === "bonus_orb" && isPurpleBonus ? (
+                            {modalMode === "bonus_case" && bonusCaseInfo ? (
+                              <motion.div
+                                key="bonus-case-display"
+                                initial={{ opacity: 0, scale: 0.6 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ type: "spring", stiffness: 180, damping: 14 }}
+                                style={{ height: 168, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, background: "radial-gradient(ellipse at center, rgba(251,191,36,0.18) 0%, transparent 70%)" }}
+                              >
+                                <div style={{ width: 80, height: 80 }}>
+                                  <CaseLogo imageUrl={bonusCaseInfo.imageUrl} size={80} />
+                                </div>
+                                <span className="text-sm font-black tracking-widest animate-pulse uppercase" style={{ color: "#fbbf24" }}>🎁 Bonus Case!</span>
+                              </motion.div>
+                            ) : modalMode === "bonus_orb" && isPurpleBonus ? (
                               <motion.div
                                 key={`orb-purple-${idx}`}
                                 initial={{ opacity: 0, scale: 0.6 }}
