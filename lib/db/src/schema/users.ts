@@ -15,6 +15,7 @@ export const usersTable = pgTable("users", {
   allTimeHigh: real("all_time_high"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   mutedUntil: timestamp("muted_until"),
+  lastDailyClaim: timestamp("last_daily_claim"),
 });
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({ id: true, createdAt: true });

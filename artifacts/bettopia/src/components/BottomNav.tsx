@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { Home, Package, TrendingUp, Bomb, Swords, MessageSquare, X, Grid3x3 } from "lucide-react";
+import { Home, Package, TrendingUp, Bomb, Swords, MessageSquare, X, Grid3x3, Gift } from "lucide-react";
 
 const LINKS = [
   { href: "/", label: "Home", icon: Home },
@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/mines", label: "Mines", icon: Bomb },
   { href: "/battles", label: "Battles", icon: Swords },
   { href: "/tower", label: "Tower", icon: Grid3x3 },
+  { href: "/daily", label: "Daily", icon: Gift },
 ];
 
 interface BottomNavProps {

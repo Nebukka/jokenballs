@@ -3,6 +3,7 @@ import { db, casesTable, caseOpeningsTable, usersTable, gameBetsTable } from "@w
 import { eq, sql } from "drizzle-orm";
 import { requireAuth } from "./auth";
 import type { CaseItem } from "@workspace/db";
+import { getLevelForWagered } from "../lib/levels";
 
 const router: IRouter = Router();
 
@@ -114,6 +115,7 @@ router.post("/cases/:id/open", requireAuth, async (req: any, res) => {
         .set({
           balance: sql`${usersTable.balance} - ${totalCost} + ${totalWinnings}`,
           totalWagered: sql`${usersTable.totalWagered} + ${totalCost}`,
+          level: getLevelForWagered(req.user.totalWagered + totalCost),
         })
         .where(eq(usersTable.id, req.user.id))
         .returning({ balance: usersTable.balance });

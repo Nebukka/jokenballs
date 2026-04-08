@@ -115,9 +115,20 @@ export function Navbar({ sidebarOpen = true }: NavbarProps) {
       <div className="flex-1 flex items-center justify-end gap-2 sm:gap-4">
         {user ? (
           <>
+            <Link href="/daily" title="Daily Case" className="hidden sm:flex items-center justify-center w-8 h-8 rounded-md hover:bg-card border border-transparent hover:border-border transition-colors text-yellow-400">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 12 20 22 4 22"/><rect x="2" y="7" width="20" height="5"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+            </Link>
             <Link href="/profile" className="flex items-center gap-2 hover:bg-card px-2 sm:px-3 py-1.5 rounded-full transition-colors border border-transparent hover:border-border">
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary/20 border border-primary flex items-center justify-center overflow-hidden">
-                <UserAvatar avatar={user.avatar} size={32} />
+              <div className="relative">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary/20 border border-primary flex items-center justify-center overflow-hidden">
+                  <UserAvatar avatar={user.avatar} size={32} />
+                </div>
+                <span
+                  className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full text-[9px] font-black flex items-center justify-center border border-background"
+                  style={{ background: "#a78bfa", color: "#fff" }}
+                >
+                  {user.level ?? 1}
+                </span>
               </div>
               <span className="hidden sm:block font-semibold text-sm">{user.username}</span>
             </Link>

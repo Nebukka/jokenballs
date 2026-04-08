@@ -22,6 +22,7 @@ import Battles from "./pages/Battles";
 import Crash from "./pages/Crash";
 import Mines from "./pages/Mines";
 import Tower from "./pages/Cross";
+import DailyClaim from "./pages/DailyClaim";
 
 const queryClient = new QueryClient();
 
@@ -52,6 +53,7 @@ function Router() {
       <Route path="/limbo" component={Limbo} />
       <Route path="/mines" component={Mines} />
       <Route path="/tower" component={Tower} />
+      <Route path="/daily" component={DailyClaim} />
       <Route path="/profile" component={Profile} />
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />

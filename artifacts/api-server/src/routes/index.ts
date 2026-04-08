@@ -13,6 +13,7 @@ import presenceRouter from "./presence";
 import sseRouter from "./sse";
 import walletRouter from "./wallet";
 import botRouter from "./bot";
+import dailyRouter from "./daily";
 
 const router: IRouter = Router();
 
@@ -30,5 +31,6 @@ router.use(notificationsRouter);
 router.use(presenceRouter);
 router.use(walletRouter);
 router.use(botRouter);
+router.use(dailyRouter);
 
 export default router;
