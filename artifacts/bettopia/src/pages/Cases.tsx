@@ -111,7 +111,7 @@ function CaseLogo({ imageUrl, size = 56 }: { imageUrl?: string; size?: number })
 const RARITY_COLORS: Record<string, string> = {
   common:   "border-gray-500   bg-gray-500/10   text-gray-300",
   uncommon: "border-blue-400   bg-blue-400/10   text-blue-300",
-  rare:     "border-orange-500 bg-orange-500/10 text-orange-300",
+  rare:     "border-green-500 bg-green-500/10 text-green-300",
   epic:     "border-purple-500 bg-purple-500/10 text-purple-300",
   mythic:   "border-red-500    bg-red-500/10    text-red-300",
   legendary:"border-yellow-400 bg-yellow-400/10 text-yellow-300",
@@ -121,7 +121,7 @@ const RARITY_COLORS: Record<string, string> = {
 const RARITY_BORDER: Record<string, string> = {
   common:   "border-gray-500",
   uncommon: "border-blue-400",
-  rare:     "border-orange-500",
+  rare:     "border-green-500",
   epic:     "border-purple-500",
   mythic:   "border-red-500",
   legendary:"border-yellow-400",
@@ -131,7 +131,7 @@ const RARITY_BORDER: Record<string, string> = {
 const RARITY_GLOW: Record<string, string> = {
   common:   "shadow-[0_0_12px_rgba(158,158,158,0.5)]",
   uncommon: "shadow-[0_0_14px_rgba(33,150,243,0.6)]",
-  rare:     "shadow-[0_0_18px_rgba(249,115,22,0.7)]",
+  rare:     "shadow-[0_0_18px_rgba(34,197,94,0.7)]",
   epic:     "shadow-[0_0_18px_rgba(156,39,176,0.7)]",
   mythic:   "shadow-[0_0_24px_rgba(220,38,38,0.8)]",
   legendary:"shadow-[0_0_24px_rgba(255,215,0,0.85)]",
@@ -141,7 +141,7 @@ const RARITY_GLOW: Record<string, string> = {
 const RARITY_HEX: Record<string, string> = {
   common:    "#9e9e9e",
   uncommon:  "#42a5f5",
-  rare:      "#fb8c00",
+  rare:      "#22c55e",
   epic:      "#ab47bc",
   mythic:    "#ef5350",
   legendary: "#fdd835",
