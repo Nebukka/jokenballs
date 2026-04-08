@@ -45,6 +45,7 @@ interface BattleResult {
   gameMode: string;
   isShared?: boolean;
   maxPlayers: number;
+  isDraw?: boolean;
   winnerId?: string;
   winnerTeamIndex?: number;
   players: BattlePlayer[];
@@ -70,10 +71,15 @@ const RARITY_COLOR: Record<string, string> = {
   divine:    "#FFFFFF",
 };
 
-const ITEM_W = 68;
 const REEL_VISIBLE = 5;
 const REEL_STRIP_COUNT = 26;
-const REEL_H = 104;
+
+function computeReelDims(maxPlayers: number): { itemW: number; reelH: number } {
+  if (maxPlayers <= 2) return { itemW: 68, reelH: 104 };
+  if (maxPlayers <= 3) return { itemW: 56, reelH: 86 };
+  if (maxPlayers <= 4) return { itemW: 48, reelH: 74 };
+  return { itemW: 40, reelH: 62 };
+}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -115,24 +121,26 @@ interface ReelProps {
   result: BattleItem;
   spin: boolean;
   won: boolean;
+  itemW: number;
+  reelH: number;
 }
 
-function Reel({ caseItems, result, spin, won }: ReelProps) {
+function Reel({ caseItems, result, spin, won, itemW, reelH }: ReelProps) {
   const strip = useRef<BattleItem[]>(buildStrip(caseItems, result));
-  const containerW = ITEM_W * REEL_VISIBLE;
-  const targetX = -(REEL_STRIP_COUNT - 1 - Math.floor(REEL_VISIBLE / 2)) * ITEM_W;
+  const containerW = itemW * REEL_VISIBLE;
+  const targetX = -(REEL_STRIP_COUNT - 1 - Math.floor(REEL_VISIBLE / 2)) * itemW;
 
   return (
     <div
       className="relative overflow-hidden rounded-lg border border-border/50 flex-shrink-0"
-      style={{ width: containerW, minWidth: containerW, maxWidth: containerW, height: REEL_H }}
+      style={{ width: containerW, minWidth: containerW, maxWidth: containerW, height: reelH }}
     >
       <div
         className="absolute inset-y-0 z-10 border-2 border-primary/70 rounded pointer-events-none"
-        style={{ left: ITEM_W * Math.floor(REEL_VISIBLE / 2), width: ITEM_W }}
+        style={{ left: itemW * Math.floor(REEL_VISIBLE / 2), width: itemW }}
       />
-      <div className="absolute inset-y-0 left-0 w-6 z-10 bg-gradient-to-r from-card to-transparent pointer-events-none" />
-      <div className="absolute inset-y-0 right-0 w-6 z-10 bg-gradient-to-l from-card to-transparent pointer-events-none" />
+      <div className="absolute inset-y-0 left-0 w-5 z-10 bg-gradient-to-r from-card to-transparent pointer-events-none" />
+      <div className="absolute inset-y-0 right-0 w-5 z-10 bg-gradient-to-l from-card to-transparent pointer-events-none" />
       <motion.div
         className="absolute top-0 left-0 flex h-full"
         style={{ x: 0 }}
@@ -142,21 +150,23 @@ function Reel({ caseItems, result, spin, won }: ReelProps) {
         {strip.current.map((item, i) => {
           const c = RARITY_COLOR[item.rarity] ?? "#888";
           const isResult = i === REEL_STRIP_COUNT - 1;
+          const boxW = itemW - 8;
+          const boxH = Math.round(itemW * 0.68);
           return (
             <div
               key={i}
-              className="flex-shrink-0 flex flex-col items-center justify-center gap-1 px-1"
+              className="flex-shrink-0 flex flex-col items-center justify-center gap-1 px-0.5"
               style={{
-                width: ITEM_W,
-                height: REEL_H,
+                width: itemW,
+                height: reelH,
                 backgroundColor: isResult && won ? c + "18" : undefined,
               }}
             >
               <div
                 className="rounded-md flex items-center justify-center border-2 flex-shrink-0"
                 style={{
-                  width: ITEM_W - 10,
-                  height: ITEM_W - 18,
+                  width: boxW,
+                  height: boxH,
                   backgroundColor: c + "28",
                   borderColor: c + (isResult && won ? "cc" : "55"),
                   boxShadow: isResult && won ? `0 0 12px ${c}99` : undefined,
@@ -166,13 +176,13 @@ function Reel({ caseItems, result, spin, won }: ReelProps) {
                   <img
                     src={item.imageUrl}
                     alt={item.name}
-                    style={{ width: (ITEM_W - 10) * 0.7, height: (ITEM_W - 18) * 0.7, objectFit: "contain", imageRendering: "pixelated" }}
+                    style={{ width: boxW * 0.7, height: boxH * 0.7, objectFit: "contain", imageRendering: "pixelated" }}
                   />
                 ) : (
-                  <div className="rounded" style={{ width: (ITEM_W - 10) * 0.55, height: (ITEM_W - 18) * 0.55, backgroundColor: c, opacity: 0.9 }} />
+                  <div className="rounded" style={{ width: boxW * 0.55, height: boxH * 0.55, backgroundColor: c, opacity: 0.9 }} />
                 )}
               </div>
-              <div className="text-[8px] text-muted-foreground truncate w-full text-center leading-tight px-0.5">{item.name}</div>
+              <div className="text-[7px] text-muted-foreground truncate w-full text-center leading-tight px-0.5">{item.name}</div>
             </div>
           );
         })}
@@ -192,9 +202,11 @@ interface PlayerColProps {
   isWinner: boolean;
   isLoser: boolean;
   showWinner: boolean;
+  itemW: number;
+  reelH: number;
 }
 
-function PlayerColumn({ player, caseItems, currentRoundResult, revealedItems, spinning, isWinner, isLoser, showWinner }: PlayerColProps) {
+function PlayerColumn({ player, caseItems, currentRoundResult, revealedItems, spinning, isWinner, isLoser, showWinner, itemW, reelH }: PlayerColProps) {
   const tc = TEAM_COLORS[player.teamIndex] ?? TEAM_COLORS[0];
 
   return (
@@ -211,11 +223,11 @@ function PlayerColumn({ player, caseItems, currentRoundResult, revealedItems, sp
         style={{ background: "rgba(0,0,0,0.35)" }}
       >
         {currentRoundResult ? (
-          <Reel caseItems={caseItems} result={currentRoundResult} spin={spinning} won={isWinner} />
+          <Reel caseItems={caseItems} result={currentRoundResult} spin={spinning} won={isWinner} itemW={itemW} reelH={reelH} />
         ) : (
           <div
             className="flex items-center justify-center text-muted-foreground/20"
-            style={{ width: ITEM_W * REEL_VISIBLE, minWidth: ITEM_W * REEL_VISIBLE, height: REEL_H }}
+            style={{ width: itemW * REEL_VISIBLE, minWidth: itemW * REEL_VISIBLE, height: reelH }}
           >
             <Package className="w-12 h-12" />
           </div>
@@ -345,12 +357,13 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
   const [animBattle, setAnimBattle] = useState<BattleResult | null>(
     initialBattle.status === "completed" ? initialBattle : null
   );
-  const [phase, setPhase] = useState<"waiting" | "countdown" | "playing" | "done">(
+  const [phase, setPhase] = useState<"waiting" | "countdown" | "playing" | "tiebreaker" | "done">(
     initialBattle.status === "completed" ? "countdown" : "waiting"
   );
   const [countdown, setCountdown] = useState(3);
   const [currentRound, setCurrentRound] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const [tiebreakerSpinning, setTiebreakerSpinning] = useState(false);
   const [revealedRounds, setRevealedRounds] = useState(0);
   const [showWinner, setShowWinner] = useState(false);
   const [addingBot, setAddingBot] = useState(false);
@@ -397,7 +410,11 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
     if (phase !== "playing" || !animBattle) return;
     const totalRounds = animBattle.rounds?.length ?? 0;
     if (currentRound >= totalRounds) {
-      tick(() => { setShowWinner(true); setPhase("done"); }, 1000);
+      if (animBattle.isDraw) {
+        tick(() => setPhase("tiebreaker"), 800);
+      } else {
+        tick(() => { setShowWinner(true); setPhase("done"); }, 1000);
+      }
       return;
     }
     setSpinning(true);
@@ -410,6 +427,19 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
     }, 2400);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   }, [phase, currentRound, animBattle]);
+
+  // Tiebreaker spin when battle ends in a draw
+  useEffect(() => {
+    if (phase !== "tiebreaker" || !animBattle) return;
+    tick(() => {
+      setTiebreakerSpinning(true);
+      tick(() => {
+        setTiebreakerSpinning(false);
+        tick(() => { setShowWinner(true); setPhase("done"); }, 600);
+      }, 3000);
+    }, 400);
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+  }, [phase, animBattle]);
 
   const handleAddBot = useCallback(async () => {
     if (!onAddBot || addingBot) return;
@@ -455,6 +485,8 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
   const caseForRound = animBattle?.cases?.[currentRound] ?? animBattle?.cases?.[0];
   const caseItemsForRound = (caseForRound?.items ?? []) as BattleItem[];
   const teamIndices = [...new Set(players.map((p) => p.teamIndex))].sort();
+  const { itemW, reelH } = computeReelDims(maxPlayers);
+  const lastRoundResult = rounds[rounds.length - 1] ?? null;
 
   // Build slot map for waiting lobby
   const occupiedSlots = new Map<number, BattlePlayer>();
@@ -606,6 +638,33 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
         )}
       </AnimatePresence>
 
+      {/* ── Tiebreaker overlay ─────────────────────────────────────── */}
+      <AnimatePresence>
+        {phase === "tiebreaker" && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-20 flex flex-col items-center justify-center pointer-events-none"
+          >
+            <motion.div
+              initial={{ scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 260, damping: 18 }}
+              className="flex flex-col items-center gap-3"
+            >
+              <div className="text-5xl">🤝</div>
+              <div className="text-3xl font-black text-yellow-400 drop-shadow-[0_0_30px_rgba(250,204,21,0.8)] tracking-wide text-center">
+                DRAW!
+              </div>
+              <div className="text-base font-bold text-muted-foreground animate-pulse">
+                Tiebreaker spin...
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* ── Round number flash ─────────────────────────────────────── */}
       <AnimatePresence>
         {phase === "playing" && spinning && currentRound < totalRounds && (
@@ -681,7 +740,7 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
                 {ti > 0 && (
                   <div
                     className="flex-shrink-0 flex items-center justify-center"
-                    style={{ width: 40, height: REEL_H + 16 }}
+                    style={{ width: 40, height: reelH + 16 }}
                   >
                     <span className="text-base font-black text-muted-foreground/30 tracking-widest">VS</span>
                   </div>
@@ -689,9 +748,12 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
                 {teamPlayers.map((player) => {
                   const isWinner = winnerTeamIndex !== undefined && player.teamIndex === winnerTeamIndex;
                   const isLoser = winnerTeamIndex !== undefined && player.teamIndex !== winnerTeamIndex;
-                  const roundResult = currentRoundData?.results.find(
+                  const tiebreakerResult = lastRoundResult?.results.find(
                     (r) => String(r.userId) === String(player.userId)
                   )?.item ?? null;
+                  const roundResult = phase === "tiebreaker"
+                    ? tiebreakerResult
+                    : currentRoundData?.results.find((r) => String(r.userId) === String(player.userId))?.item ?? null;
                   const revealedItems = rounds
                     .slice(0, revealedRounds)
                     .flatMap((r) =>
@@ -704,10 +766,12 @@ export function BattleScreen({ battle: initialBattle, currentUserId, isCreator =
                       caseItems={caseItemsForRound}
                       currentRoundResult={roundResult}
                       revealedItems={revealedItems}
-                      spinning={spinning && phase === "playing"}
+                      spinning={(spinning && phase === "playing") || tiebreakerSpinning}
                       isWinner={isWinner}
                       isLoser={isLoser}
                       showWinner={showWinner}
+                      itemW={itemW}
+                      reelH={reelH}
                     />
                   );
                 })}
