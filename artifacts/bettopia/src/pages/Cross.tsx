@@ -134,7 +134,7 @@ function shuffledMines(count: number, bombs: number): number[] {
 
 export default function Cross() {
   const { user, deltaBalance } = useAuth();
-  const { displayToDl, dlToDisplay, label } = useCurrency();
+  const { displayToDl, dlToDisplay, formatBalance, label } = useCurrency();
   const [betAmount, setBetAmount] = useState<number>(10);
   const [difficulty, setDifficulty] = useState<Difficulty>("easy");
   const [isPlaying, setIsPlaying] = useState(false);
@@ -190,7 +190,7 @@ export default function Cross() {
       if (nextRow === ROWS) {
         const payout = betAmount * cfg.mults[ROWS - 1];
         deltaBalance(payout);
-        { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">You made it!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {dlToDisplay(payout).toFixed(0)} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
+        { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">You made it!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {formatBalance(payout)} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
         setIsPlaying(false);
       }
     }
@@ -200,7 +200,7 @@ export default function Cross() {
     const payout = betAmount * currentMult;
     deltaBalance(payout);
     playCashoutSound();
-    { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">Cashed out!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {dlToDisplay(payout).toFixed(0)} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
+    { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">Cashed out!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {formatBalance(payout)} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
     setIsPlaying(false);
   };
 

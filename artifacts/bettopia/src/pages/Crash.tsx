@@ -18,7 +18,7 @@ function fmtMult(m: number): string {
 
 export default function Crash() {
   const { user } = useAuth();
-  const { displayToDl, dlToDisplay, label } = useCurrency();
+  const { displayToDl, dlToDisplay, formatBalance, label } = useCurrency();
   const {
     phase, cooldown, currentMult, history, graphPts,
     activeBet, cashedOutAt,
@@ -35,9 +35,9 @@ export default function Crash() {
   const isBetLost    = phase === "crashed" && !!activeBet && cashedOutAt === null;
 
   const pnlDisplay = isBetWon && activeBet
-    ? Math.floor(dlToDisplay(activeBet.amount * cashedOutAt!))
+    ? formatBalance(activeBet.amount * cashedOutAt!)
     : isBetLost && activeBet
-      ? Math.floor(dlToDisplay(activeBet.amount))
+      ? formatBalance(activeBet.amount)
       : null;
 
   // Build SVG path from graph points
@@ -333,7 +333,7 @@ export default function Crash() {
                     <div className={`flex justify-between pt-1 border-t ${isBetWon ? "border-green-500/20" : "border-destructive/20"}`}>
                       <span className="text-muted-foreground">{isBetWon ? "Won" : "Lost"}</span>
                       <span className={`font-bold flex items-center gap-0.5 ${isBetWon ? "text-green-400" : "text-destructive"}`}>
-                        {isBetLost && "-"}{pnlDisplay.toLocaleString()} <GemIcon size={11} />
+                        {isBetLost && "-"}{pnlDisplay} <GemIcon size={11} />
                       </span>
                     </div>
                   )}

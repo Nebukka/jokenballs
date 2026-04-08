@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 export default function Limbo() {
   const { user, updateUser } = useAuth();
-  const { displayToDl, dlToDisplay, label } = useCurrency();
+  const { displayToDl, dlToDisplay, formatBalance, label } = useCurrency();
   const [betAmount, setBetAmount]       = useState<number>(10);
   const [targetMultiplier, setTargetMultiplier] = useState<number>(2.0);
   const [lastResult, setLastResult]     = useState<any>(null);
@@ -199,8 +199,8 @@ export default function Limbo() {
                     className={`mt-4 text-5xl font-bold ${lastResult.win ? "text-green-500" : "text-destructive"}`}
                   >
                     {lastResult.win
-                      ? <>{`Won ${Math.floor(dlToDisplay(betAmount + lastResult.profit)).toLocaleString()} `}<GemIcon size={36} /></>
-                      : <>{`Lost ${Math.floor(dlToDisplay(betAmount))} `}<GemIcon size={36} /></>}
+                      ? <>{`Won ${formatBalance(betAmount + lastResult.profit)} `}<GemIcon size={36} /></>
+                      : <>{`Lost ${formatBalance(betAmount)} `}<GemIcon size={36} /></>}
                   </motion.div>
                 )}
               </div>

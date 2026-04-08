@@ -153,7 +153,7 @@ function playExplosionSound() {
 
 export default function Mines() {
   const { user, updateUser, deltaBalance } = useAuth();
-  const { displayToDl, dlToDisplay, label } = useCurrency();
+  const { displayToDl, dlToDisplay, formatBalance, label } = useCurrency();
   const [betAmount, setBetAmount] = useState<number>(10);
   const [mineCount, setMineCount] = useState<number>(3);
 
@@ -240,7 +240,7 @@ export default function Mines() {
         setIsGameOver(true);
         setGameId(null);
         if (res.minePositions) setAllMines(res.minePositions);
-        { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">Cashed out!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {Math.floor(dlToDisplay(betAmount + res.profit)).toLocaleString()} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
+        { const { dismiss } = toast({ title: <span className="text-2xl font-black text-green-400">Cashed out!</span>, description: <span className="text-xl font-bold flex items-center gap-1">Won {formatBalance(betAmount + res.profit)} <GemIcon size={18} /></span> }); setTimeout(dismiss, 3000); }
       },
       onError: (err: any) => {
         toast({ title: "Error cashing out", description: err.data?.error || err.message || "Unknown error", variant: "destructive" });
