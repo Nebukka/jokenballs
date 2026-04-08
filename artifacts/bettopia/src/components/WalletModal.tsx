@@ -5,6 +5,7 @@ import { Input } from "./ui/input";
 import { Wallet, Loader2, CheckCircle2, Copy } from "lucide-react";
 import { useToast } from "../hooks/use-toast";
 import { useAuth } from "../contexts/AuthContext";
+import dlSrc from "@assets/dl_1775514218033.webp";
 
 type Tab = "deposit" | "withdraw";
 type DepositStep = "form" | "loading" | "ready";
@@ -123,7 +124,7 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
                     You will be given a world name, join it and{" "}
                     <span className="text-primary font-bold">TRADE</span>&nbsp;the bot.
                   </p>
-                  <p className="text-xs text-muted-foreground">Max deposit at once is <span className="font-bold text-white">3,000 DL</span> 🔒</p>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">Max deposit at once is <span className="font-bold text-white">3,000</span><img src={dlSrc} alt="DL" width={14} height={14} style={{ imageRendering: "pixelated", display: "inline-block" }} /></p>
                   <Button
                     onClick={handleDeposit}
                     className="w-full bg-primary hover:bg-primary/90 text-white font-bold py-2.5"
