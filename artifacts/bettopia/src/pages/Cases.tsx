@@ -812,7 +812,7 @@ export default function Cases() {
       const nestedCaseItemsByReel = new Map<number, CaseItem[]>();
       for (const idx of nestedCaseIndices) {
         const nestedCaseId = (wonItemsList[idx] as any).nestedCaseId;
-        const nestedCase = (cases as any[]).find((nc: any) => nc.id === nestedCaseId);
+        const nestedCase = (cases as any[]).find((nc: any) => String(nc.id) === String(nestedCaseId));
         if (nestedCase?.items?.length) {
           nestedCaseItemsByReel.set(idx, nestedCase.items);
           finalWonItems[idx] = weightedRandom(nestedCase.items);
