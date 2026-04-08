@@ -87,24 +87,49 @@ function TierCard({
         {tier.label}
       </div>
 
-      {/* Icon area */}
-      <div className="flex items-center justify-center pt-8 pb-3 px-4">
+      {/* Chest image area */}
+      <div className="flex items-center justify-center pt-7 pb-2 px-3 relative">
         <div
-          className="w-14 h-14 rounded-xl flex items-center justify-center text-2xl relative"
+          className="relative w-20 h-20 flex items-center justify-center"
           style={{
-            background: `${tier.color}22`,
-            border: `1.5px solid ${tier.color}44`,
-            boxShadow: tier.unlocked ? `0 0 20px ${tier.color}44` : "none",
+            filter: !tier.unlocked ? "grayscale(0.8) brightness(0.4)" : tier.claimed ? "brightness(0.6) saturate(0.5)" : "none",
           }}
         >
-          {tier.claimed ? (
-            <CheckCircle2 className="w-7 h-7" style={{ color: tier.color }} />
-          ) : tier.unlocked ? (
-            <Gift className="w-7 h-7" style={{ color: tier.color }} />
-          ) : (
-            <Lock className="w-5 h-5 text-gray-500" />
-          )}
+          <img
+            src={`/chests/tier${tier.tier}.png`}
+            alt={tier.label}
+            className="w-full h-full object-contain drop-shadow-lg"
+            style={{
+              filter: tier.unlocked && !tier.claimed ? `drop-shadow(0 0 10px ${tier.color}88)` : "none",
+            }}
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = "none";
+              (e.currentTarget.nextSibling as HTMLElement).style.display = "flex";
+            }}
+          />
+          <div
+            className="absolute inset-0 items-center justify-center rounded-xl hidden"
+            style={{ background: `${tier.color}22`, border: `1.5px solid ${tier.color}44` }}
+          >
+            {tier.claimed ? (
+              <CheckCircle2 className="w-7 h-7" style={{ color: tier.color }} />
+            ) : tier.unlocked ? (
+              <Gift className="w-7 h-7" style={{ color: tier.color }} />
+            ) : (
+              <Lock className="w-5 h-5 text-gray-500" />
+            )}
+          </div>
         </div>
+        {tier.claimed && (
+          <div className="absolute top-1 right-1">
+            <CheckCircle2 className="w-4 h-4 text-green-400" />
+          </div>
+        )}
+        {!tier.unlocked && (
+          <div className="absolute inset-0 flex items-end justify-center pb-1">
+            <Lock className="w-4 h-4 text-gray-500" />
+          </div>
+        )}
       </div>
 
       {/* Reward range */}
