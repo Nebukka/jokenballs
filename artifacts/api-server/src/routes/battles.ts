@@ -24,11 +24,12 @@ function getTeamIndex(slotIndex: number, gameMode: string): number {
 }
 
 function rollItem(items: CaseItem[]): CaseItem {
-  const rand = Math.random() * 100;
+  const total = items.reduce((s, i) => s + i.chance, 0);
+  const rand = Math.random() * total;
   let cumulative = 0;
   for (const item of items) {
     cumulative += item.chance;
-    if (rand <= cumulative) return item;
+    if (rand < cumulative) return item;
   }
   return items[items.length - 1];
 }

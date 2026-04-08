@@ -41,11 +41,12 @@ function rollItem(items: CaseItem[], caseId?: number): CaseItem {
     forceRarestOnce.delete(caseId);
     return items.reduce((min, item) => item.chance < min.chance ? item : min, items[0]);
   }
-  const rand = Math.random() * 100;
+  const total = items.reduce((s, i) => s + i.chance, 0);
+  const rand = Math.random() * total;
   let cumulative = 0;
   for (const item of items) {
     cumulative += item.chance;
-    if (rand <= cumulative) return item;
+    if (rand < cumulative) return item;
   }
   return items[items.length - 1];
 }
