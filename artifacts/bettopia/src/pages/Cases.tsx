@@ -751,15 +751,17 @@ export default function Cases() {
   const runReelAnimation = (c: Case, perReel: CaseItem[][], wonItemsList: CaseItem[], duration: number, isDemo: boolean) => {
     const isVertical = perReel.length > 1; // horizontal for 1 case, vertical columns for 2-4
 
-    // Inject item at WINNING_INDEX — purple orb for ≤0.1%, gold orb for ≤3%, real item otherwise
+    // Inject item at WINNING_INDEX — nested case shows chest, purple orb for ≤0.1%, gold orb for ≤3%, real item otherwise
     const updated = perReel.map((items, idx) => {
       const newItems = [...items];
       const won = wonItemsList[idx];
-      newItems[WINNING_INDEX] = won.chance <= PURPLE_ORB_THRESHOLD
-        ? PURPLE_ORB_PLACEHOLDER_ITEM
-        : won.chance <= GOLD_ORB_THRESHOLD
-          ? ORB_PLACEHOLDER_ITEM
-          : won;
+      newItems[WINNING_INDEX] = (won as any).nestedCaseId
+        ? won
+        : won.chance <= PURPLE_ORB_THRESHOLD
+          ? PURPLE_ORB_PLACEHOLDER_ITEM
+          : won.chance <= GOLD_ORB_THRESHOLD
+            ? ORB_PLACEHOLDER_ITEM
+            : won;
       return newItems;
     });
     setReelItemsPerReel(updated);
@@ -826,8 +828,8 @@ export default function Cases() {
         wonItemsList.reduce<number[]>((acc, item, idx) => { if (!nestedCaseIndices.has(idx) && item.chance > PURPLE_ORB_THRESHOLD && item.chance <= GOLD_ORB_THRESHOLD) acc.push(idx); return acc; }, [])
       );
       const allBonusIndices = new Set([...purpleIndices, ...goldIndices, ...nestedCaseIndices]);
-      const ultraRarePool = c.items.filter((item) => item.chance <= PURPLE_ORB_THRESHOLD);
-      const rarePool = c.items.filter((item) => item.chance > PURPLE_ORB_THRESHOLD && item.chance <= GOLD_ORB_THRESHOLD);
+      const ultraRarePool = c.items.filter((item) => !(item as any).nestedCaseId && item.chance <= PURPLE_ORB_THRESHOLD);
+      const rarePool = c.items.filter((item) => !(item as any).nestedCaseId && item.chance > PURPLE_ORB_THRESHOLD && item.chance <= GOLD_ORB_THRESHOLD);
 
       if (allBonusIndices.size > 0 && (rarePool.length > 0 || ultraRarePool.length > 0 || nestedCaseIndices.size > 0)) {
         // ── BONUS ROUND — reels that won orb/nested-case items get a special second spin ──
@@ -841,9 +843,13 @@ export default function Cases() {
         setBonusReelIndices(goldIndices);
         setPurpleBonusReelIndices(purpleIndices);
         setNestedCaseBonusReelIndices(nestedCaseIndices);
+
+        const hasOrbBonus = goldIndices.size > 0 || purpleIndices.size > 0;
         if (purpleIndices.size > 0) playLightningStrike();
-        if (goldIndices.size > 0 || nestedCaseIndices.size > 0) playBonusSwoosh();
-        setModalMode("bonus_orb");
+        if (hasOrbBonus) playBonusSwoosh();
+        // For nested-only wins skip the orb display and go straight to the new spin
+        const orbDelay = hasOrbBonus ? 2200 : 900;
+        if (hasOrbBonus) setModalMode("bonus_orb");
 
         setTimeout(() => {
           reelRefs.current.forEach((ref, idx) => {
@@ -920,7 +926,7 @@ export default function Cases() {
             setNestedCaseBonusReelIndices(new Set());
             if (!isDemo) refreshUser();
           }, bonusDuration + 400);
-        }, 2200);
+        }, orbDelay);
         // ─────────────────────────────────────────────────────────────────────
       } else {
         playStopClick();
@@ -1617,7 +1623,7 @@ export default function Cases() {
                             )}
                             {modalMode === "bonus_spin" && isNestedCase && (
                               <div className="text-center text-xs font-bold animate-pulse py-1 tracking-widest uppercase" style={{ color: "#ffa726" }}>
-                                🎁 Case Drop — Opening Super Summer!
+                                🎁 Opening Super Summer Case!
                               </div>
                             )}
                             {modalMode === "bonus_spin" && isBonus && (
