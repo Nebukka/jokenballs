@@ -1464,7 +1464,7 @@ export default function Cases() {
                                   const hex = RARITY_HEX[wr] ?? "#888";
                                   return (
                                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, paddingTop: 6 }}>
-                                      <div style={{ fontSize: 10, fontWeight: 800, color: hex, letterSpacing: "0.06em", textTransform: "uppercase" }}>{getRarityLabel(wr)}</div>
+                                      <div style={{ fontSize: 10, fontWeight: 800, color: hex, letterSpacing: "0.03em", textTransform: "none", maxWidth: 90, textAlign: "center", lineHeight: 1.2 }} className="truncate">{wi.name}</div>
                                       <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3 }}>{fmt(wi.value)} <GemIcon size={11} /></div>
                                     </div>
                                   );
@@ -1552,7 +1552,7 @@ export default function Cases() {
                           </div>
                           {modalMode === "result" && wonItems[idx] && (
                             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, paddingTop: 6 }}>
-                              <div style={{ fontSize: 10, fontWeight: 800, color: RARITY_HEX[rarityFromChance(wonItems[idx].chance)] ?? "#888", letterSpacing: "0.06em", textTransform: "uppercase" }}>{getRarityLabel(rarityFromChance(wonItems[idx].chance))}</div>
+                              <div style={{ fontSize: 10, fontWeight: 800, color: RARITY_HEX[rarityFromChance(wonItems[idx].chance)] ?? "#888", letterSpacing: "0.03em", textTransform: "none", maxWidth: 120, textAlign: "center", lineHeight: 1.2 }} className="truncate">{wonItems[idx].name}</div>
                               <div style={{ fontSize: 13, fontWeight: 700, color: "white", display: "flex", alignItems: "center", gap: 3 }}>{fmt(wonItems[idx].value)} <GemIcon size={11} /></div>
                             </div>
                           )}
