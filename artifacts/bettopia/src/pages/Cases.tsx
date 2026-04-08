@@ -153,8 +153,12 @@ function getRarityLabel(rarity: string) {
 }
 
 function ItemThumbnail({ item, size = "md" }: { item: CaseItem | CatalogItem; size?: "sm" | "md" | "lg" }) {
+  const px = size === "sm" ? 32 : size === "lg" ? 64 : 40;
   const dim = size === "sm" ? "w-8 h-8" : size === "lg" ? "w-16 h-16" : "w-10 h-10";
   const color = (item as any).color ?? "#555";
+  if (item.imageUrl?.startsWith("chest:")) {
+    return <CaseLogo imageUrl={item.imageUrl} size={px} />;
+  }
   if (item.imageUrl) {
     return (
       <img
@@ -718,7 +722,7 @@ export default function Cases() {
       for (let i = 0; i < ITEM_COUNT; i++) {
         const item = weightedRandom(c.items);
         const isNested = !!(item as any).nestedCaseId;
-        items.push(isNested ? NESTED_CASE_PLACEHOLDER_ITEM : item.chance <= PURPLE_ORB_THRESHOLD ? PURPLE_ORB_PLACEHOLDER_ITEM : item.chance <= GOLD_ORB_THRESHOLD ? ORB_PLACEHOLDER_ITEM : item);
+        items.push(isNested ? item : item.chance <= PURPLE_ORB_THRESHOLD ? PURPLE_ORB_PLACEHOLDER_ITEM : item.chance <= GOLD_ORB_THRESHOLD ? ORB_PLACEHOLDER_ITEM : item);
       }
       return items;
     });
@@ -942,7 +946,7 @@ export default function Cases() {
       for (let i = 0; i < ITEM_COUNT; i++) {
         const item = weightedRandom(c.items);
         const isNested = !!(item as any).nestedCaseId;
-        items.push(isNested ? NESTED_CASE_PLACEHOLDER_ITEM : item.chance <= PURPLE_ORB_THRESHOLD ? PURPLE_ORB_PLACEHOLDER_ITEM : item.chance <= GOLD_ORB_THRESHOLD ? ORB_PLACEHOLDER_ITEM : item);
+        items.push(isNested ? item : item.chance <= PURPLE_ORB_THRESHOLD ? PURPLE_ORB_PLACEHOLDER_ITEM : item.chance <= GOLD_ORB_THRESHOLD ? ORB_PLACEHOLDER_ITEM : item);
       }
       return items;
     });
