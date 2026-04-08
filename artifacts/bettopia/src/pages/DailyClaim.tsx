@@ -60,6 +60,24 @@ const RAKEBACK_COLORS: Record<string, string> = {
 };
 
 // ─── Tier Case Card ────────────────────────────────────────────────────────────
+// Sparkle positions around the chest (relative to center of the image area)
+const STAR_CONFIGS = [
+  { top: "8%",  left: "10%",  delay: "0s",    dur: "2.1s", size: 5 },
+  { top: "5%",  right: "12%", delay: "0.7s",  dur: "1.8s", size: 4 },
+  { top: "35%", left: "4%",   delay: "1.2s",  dur: "2.4s", size: 6 },
+  { top: "35%", right: "5%",  delay: "0.3s",  dur: "1.9s", size: 5 },
+  { top: "70%", left: "8%",   delay: "1.6s",  dur: "2.2s", size: 4 },
+  { top: "70%", right: "9%",  delay: "0.9s",  dur: "2.0s", size: 6 },
+  { top: "15%", left: "38%",  delay: "0.5s",  dur: "1.7s", size: 3 },
+  { top: "80%", left: "42%",  delay: "1.4s",  dur: "2.3s", size: 4 },
+];
+
+const SMOKE_CONFIGS = [
+  { left: "30%", delay: "0s",   dur: "3s",   size: 18 },
+  { left: "50%", delay: "1s",   dur: "3.5s", size: 22 },
+  { left: "65%", delay: "0.5s", dur: "2.8s", size: 16 },
+];
+
 function TierCard({
   tier,
   onClaim,
@@ -69,47 +87,119 @@ function TierCard({
   onClaim: (t: number) => void;
   claiming: boolean;
 }) {
+  const epic = tier.tier >= 10; // tiers 10-15 get particle effects
+
   return (
     <div
-      className="relative rounded-2xl overflow-hidden border transition-all duration-200 flex flex-col"
+      className="relative rounded-2xl border transition-all duration-200 flex flex-col overflow-hidden"
       style={{
-        background: `linear-gradient(135deg, ${tier.gradientFrom}, ${tier.gradientTo})`,
-        borderColor: tier.unlocked ? `${tier.color}55` : "#1f2937",
+        background: `linear-gradient(145deg, ${tier.gradientFrom}ee, ${tier.gradientTo}ff)`,
+        borderColor: tier.unlocked ? tier.color : "#1f2937",
         boxShadow: tier.unlocked && !tier.claimed
-          ? `0 0 16px ${tier.color}33`
+          ? `0 0 20px ${tier.color}55, inset 0 1px 0 ${tier.color}33`
           : "none",
-        opacity: tier.unlocked ? 1 : 0.55,
+        opacity: tier.unlocked ? 1 : 0.5,
       }}
     >
+      {/* Vivid colour wash overlay for extra saturation */}
+      {tier.unlocked && (
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{ background: `radial-gradient(ellipse at 50% 40%, ${tier.color}22 0%, transparent 70%)` }}
+        />
+      )}
+
+      {/* ── Epic particle layer (tiers 10-15) ─────────────────────────── */}
+      {epic && tier.unlocked && !tier.claimed && (
+        <>
+          {/* Glow orb behind chest */}
+          <div
+            className="absolute pointer-events-none"
+            style={{
+              top: "12%", left: "50%", transform: "translateX(-50%)",
+              width: 72, height: 72,
+              borderRadius: "50%",
+              background: `radial-gradient(circle, ${tier.color}cc 0%, ${tier.color}22 60%, transparent 100%)`,
+              filter: "blur(10px)",
+              animation: "chest-glow-orb 2.5s ease-in-out infinite",
+            }}
+          />
+
+          {/* Sparkle stars */}
+          {STAR_CONFIGS.map((s, i) => (
+            <div
+              key={i}
+              className="absolute pointer-events-none"
+              style={{
+                top: s.top,
+                left: (s as any).left,
+                right: (s as any).right,
+                width: s.size, height: s.size,
+                borderRadius: "50%",
+                background: i % 2 === 0 ? tier.color : "#ffffff",
+                boxShadow: `0 0 ${s.size * 2}px ${i % 2 === 0 ? tier.color : "#ffffff"}`,
+                animation: `star-sparkle ${s.dur} ${s.delay} ease-in-out infinite, star-float ${s.dur} ${s.delay} ease-in-out infinite`,
+              }}
+            />
+          ))}
+
+          {/* Smoke wisps */}
+          {SMOKE_CONFIGS.map((sm, i) => (
+            <div
+              key={i}
+              className="absolute pointer-events-none"
+              style={{
+                bottom: "28%", left: sm.left,
+                width: sm.size, height: sm.size,
+                borderRadius: "50%",
+                background: `${tier.color}55`,
+                filter: "blur(6px)",
+                animation: `chest-smoke ${sm.dur} ${sm.delay} ease-out infinite`,
+              }}
+            />
+          ))}
+        </>
+      )}
+
       {/* Tier number badge */}
-      <div className="absolute top-2 left-2 text-[10px] font-black px-1.5 py-0.5 rounded-md"
-        style={{ background: `${tier.color}33`, color: tier.color, border: `1px solid ${tier.color}55` }}>
+      <div
+        className="absolute top-2 left-2 text-[10px] font-black px-1.5 py-0.5 rounded-md z-10"
+        style={{ background: `${tier.color}44`, color: tier.color, border: `1px solid ${tier.color}88` }}
+      >
         {tier.label}
       </div>
 
       {/* Chest image area */}
-      <div className="flex items-center justify-center pt-7 pb-2 px-3 relative">
+      <div className="relative flex items-center justify-center pt-7 pb-2 px-3">
         <div
-          className="relative w-20 h-20 flex items-center justify-center"
+          className="relative w-20 h-20 flex items-center justify-center z-10"
           style={{
-            filter: !tier.unlocked ? "grayscale(0.8) brightness(0.4)" : tier.claimed ? "brightness(0.6) saturate(0.5)" : "none",
+            filter: !tier.unlocked
+              ? "grayscale(0.9) brightness(0.35)"
+              : tier.claimed
+              ? "brightness(0.5) saturate(0.4)"
+              : `saturate(1.4) brightness(1.1)`,
           }}
         >
           <img
             src={`/chests/tier${tier.tier}.png`}
             alt={tier.label}
-            className="w-full h-full object-contain drop-shadow-lg"
+            className="w-full h-full object-contain"
             style={{
-              filter: tier.unlocked && !tier.claimed ? `drop-shadow(0 0 10px ${tier.color}88)` : "none",
+              mixBlendMode: "lighten",
+              filter: tier.unlocked && !tier.claimed
+                ? `drop-shadow(0 0 8px ${tier.color}cc) drop-shadow(0 0 16px ${tier.color}66)`
+                : "none",
             }}
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).style.display = "none";
               (e.currentTarget.nextSibling as HTMLElement).style.display = "flex";
             }}
           />
+          {/* Fallback icon if image fails */}
           <div
             className="absolute inset-0 items-center justify-center rounded-xl hidden"
-            style={{ background: `${tier.color}22`, border: `1.5px solid ${tier.color}44` }}
+            style={{ background: `${tier.color}22`, border: `1.5px solid ${tier.color}55` }}
           >
             {tier.claimed ? (
               <CheckCircle2 className="w-7 h-7" style={{ color: tier.color }} />
@@ -120,20 +210,21 @@ function TierCard({
             )}
           </div>
         </div>
+
         {tier.claimed && (
-          <div className="absolute top-1 right-1">
+          <div className="absolute top-1 right-1 z-20">
             <CheckCircle2 className="w-4 h-4 text-green-400" />
           </div>
         )}
         {!tier.unlocked && (
-          <div className="absolute inset-0 flex items-end justify-center pb-1">
+          <div className="absolute inset-0 flex items-end justify-center pb-1 z-20">
             <Lock className="w-4 h-4 text-gray-500" />
           </div>
         )}
       </div>
 
       {/* Reward range */}
-      <div className="text-center px-2 pb-1">
+      <div className="text-center px-2 pb-1 z-10 relative">
         <p className="text-[10px] text-gray-400 font-medium">Daily reward</p>
         <p className="text-xs font-bold flex items-center justify-center gap-0.5" style={{ color: tier.color }}>
           {fmtDl(tier.dailyMin)}
@@ -145,7 +236,7 @@ function TierCard({
       </div>
 
       {/* Footer */}
-      <div className="mt-auto px-2 pb-3 pt-1">
+      <div className="mt-auto px-2 pb-3 pt-1 z-10 relative">
         {!tier.unlocked ? (
           <p className="text-center text-[10px] text-gray-500 font-semibold">
             Requires Level {tier.requiredLevel}
@@ -160,9 +251,9 @@ function TierCard({
             disabled={claiming}
             className="w-full text-[11px] font-black py-1.5 rounded-lg transition-all active:scale-95 disabled:opacity-50"
             style={{
-              background: `linear-gradient(135deg, ${tier.color}cc, ${tier.color}88)`,
+              background: `linear-gradient(135deg, ${tier.color}, ${tier.color}99)`,
               color: "#fff",
-              boxShadow: `0 2px 8px ${tier.color}44`,
+              boxShadow: `0 2px 10px ${tier.color}66`,
             }}
           >
             {claiming ? <Loader2 className="w-3 h-3 animate-spin mx-auto" /> : "OPEN"}

@@ -233,3 +233,31 @@
 .avatar-tier-glow {
   animation: tier-glow-pulse 2s ease-in-out infinite;
 }
+
+/* Daily case particle effects */
+@keyframes star-sparkle {
+  0%   { opacity: 0; transform: scale(0) rotate(0deg); }
+  25%  { opacity: 1; transform: scale(1.2) rotate(45deg); }
+  75%  { opacity: 0.7; transform: scale(0.9) rotate(90deg); }
+  100% { opacity: 0; transform: scale(0) rotate(135deg); }
+}
+@keyframes star-float {
+  0%   { transform: translateY(0)   translateX(0)   scale(1); }
+  33%  { transform: translateY(-8px) translateX(4px)  scale(1.1); }
+  66%  { transform: translateY(-4px) translateX(-3px) scale(0.9); }
+  100% { transform: translateY(0)   translateX(0)   scale(1); }
+}
+@keyframes chest-smoke {
+  0%   { opacity: 0;   transform: translateY(0)    scale(0.4) translateX(0); }
+  20%  { opacity: 0.35; transform: translateY(-8px)  scale(0.7) translateX(2px); }
+  60%  { opacity: 0.2;  transform: translateY(-20px) scale(1.1) translateX(-3px); }
+  100% { opacity: 0;   transform: translateY(-36px) scale(1.5) translateX(4px); }
+}
+@keyframes chest-glow-orb {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50%       { opacity: 0.65; transform: scale(1.1); }
+}
+@keyframes star-orbit {
+  0%   { transform: rotate(0deg)   translateX(var(--orbit-r)) rotate(0deg); }
+  100% { transform: rotate(360deg) translateX(var(--orbit-r)) rotate(-360deg); }
+}
