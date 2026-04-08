@@ -645,7 +645,12 @@ export default function Cases() {
     });
   };
 
-  const bettopiacases = (cases as any[]).filter((c) => !c.isCommunity);
+  const [officialSortDir, setOfficialSortDir] = useState<"asc" | "desc">("asc");
+
+  const bettopiacases = (cases as any[])
+    .filter((c) => !c.isCommunity)
+    .slice()
+    .sort((a, b) => officialSortDir === "asc" ? a.price - b.price : b.price - a.price);
   const communityCases = (cases as any[]).filter((c) => c.isCommunity);
   const myCases = communityCases.filter((c: any) => user && Number(c.createdById) === Number(user.id));
   const filteredCommunityCases = communitySearch.trim()
@@ -1999,6 +2004,15 @@ export default function Cases() {
                 <Lock className="w-5 h-5 text-primary" />
                 <h2 className="text-xl font-bold text-foreground">CaseTopia Cases</h2>
                 <div className="h-px flex-1 bg-border" />
+                <button
+                  onClick={() => setOfficialSortDir(d => d === "asc" ? "desc" : "asc")}
+                  className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-lg border border-border bg-background/60 text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
+                >
+                  {officialSortDir === "asc" ? "Low → High" : "High → Low"}
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className={officialSortDir === "desc" ? "rotate-180 transition-transform" : "transition-transform"}>
+                    <path d="M2 4.5L6 8L10 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </button>
               </div>
               <CaseGrid caseList={bettopiacases} />
             </section>
