@@ -16,13 +16,8 @@ interface WalletModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-function generateWorldName(): string {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-  return "BET" + Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
-}
-
 export function WalletModal({ open, onOpenChange }: WalletModalProps) {
-  const { user } = useAuth();
+  const { user, token, updateUser } = useAuth();
   const { toast } = useToast();
   const [tab, setTab] = useState<Tab>("deposit");
 
@@ -43,19 +38,29 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
     resetWithdraw();
   };
 
-  const handleDeposit = () => {
+  const handleDeposit = async () => {
     if (!growId.trim()) {
       toast({ title: "Enter your GrowID", variant: "destructive" });
       return;
     }
-    const world = generateWorldName();
-    // Max deposit enforced client-side (bot enforces server-side too)
-    setDepositWorld(world);
     setDepositStep("loading");
-    setTimeout(() => setDepositStep("ready"), 2200);
+    try {
+      const res = await fetch("/api/wallet/deposit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ growId: growId.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Failed");
+      setDepositWorld(data.worldName);
+      setDepositStep("ready");
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+      setDepositStep("form");
+    }
   };
 
-  const handleWithdraw = () => {
+  const handleWithdraw = async () => {
     if (!wGrowId.trim()) {
       toast({ title: "Enter your GrowID", variant: "destructive" });
       return;
@@ -74,7 +79,20 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
       return;
     }
     setWithdrawStep("loading");
-    setTimeout(() => setWithdrawStep("done"), 2500);
+    try {
+      const res = await fetch("/api/wallet/withdraw", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ growId: wGrowId.trim(), amountDl: amt }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Failed");
+      if (typeof data.newBalance === "number") updateUser({ balance: data.newBalance });
+      setWithdrawStep("done");
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+      setWithdrawStep("form");
+    }
   };
 
   const copyWorld = () => {
@@ -129,11 +147,11 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
                     You will be given a world name, join it and{" "}
                     <span className="text-primary font-bold">TRADE</span>&nbsp;the bot.
                   </p>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1">Max deposit at once is <span className="font-bold text-white">3,000</span> <img src={dlSrc} alt="DL" width={14} height={14} style={{ imageRendering: "pixelated", display: "inline-block" }} /></p>
-                  <Button
-                    onClick={handleDeposit}
-                    className="w-full bg-primary hover:bg-primary/90 text-white font-bold py-2.5"
-                  >
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    Max deposit at once is <span className="font-bold text-white">3,000</span>{" "}
+                    <img src={dlSrc} alt="DL" width={14} height={14} style={{ imageRendering: "pixelated", display: "inline-block" }} />
+                  </p>
+                  <Button onClick={handleDeposit} className="w-full bg-primary hover:bg-primary/90 text-white font-bold py-2.5">
                     DEPOSIT
                   </Button>
                 </>
@@ -165,7 +183,7 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Go to <span className="font-bold text-primary">{depositWorld}</span> in Growtopia, then <span className="font-bold text-white">TRADE</span> the bot your items. Your balance will be updated automatically.
+                    Go to <span className="font-bold text-primary">{depositWorld}</span> in Growtopia, then <span className="font-bold text-white">TRADE</span> the bot your items. Your balance will be updated automatically once the bot confirms.
                   </p>
                   <Button variant="outline" onClick={resetDeposit} className="w-full border-border text-muted-foreground">
                     Start New Deposit
@@ -197,6 +215,7 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
                       onChange={(e) => setWithdrawAmount(e.target.value)}
                       placeholder="0"
                       min={1}
+                      max={2000}
                       className="bg-[#12122a] border-border text-white"
                       onKeyDown={(e) => e.key === "Enter" && handleWithdraw()}
                     />
@@ -210,11 +229,11 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
                     <span className="mt-0.5 text-primary shrink-0">ℹ</span>
                     The Growtopia bot will deliver your winnings to your GrowID in-game.
                   </p>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1">Max withdrawal at once is <span className="font-bold text-white">2,000</span> <img src={dlSrc} alt="DL" width={14} height={14} style={{ imageRendering: "pixelated", display: "inline-block" }} /></p>
-                  <Button
-                    onClick={handleWithdraw}
-                    className="w-full bg-primary hover:bg-primary/90 text-white font-bold py-2.5"
-                  >
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    Max withdrawal at once is <span className="font-bold text-white">2,000</span>{" "}
+                    <img src={dlSrc} alt="DL" width={14} height={14} style={{ imageRendering: "pixelated", display: "inline-block" }} />
+                  </p>
+                  <Button onClick={handleWithdraw} className="w-full bg-primary hover:bg-primary/90 text-white font-bold py-2.5">
                     WITHDRAW
                   </Button>
                 </>
@@ -235,7 +254,9 @@ export function WalletModal({ open, onOpenChange }: WalletModalProps) {
                     <span className="text-green-400 text-sm font-semibold">Withdrawal submitted!</span>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    The Growtopia bot will trade <span className="text-white font-bold">{parseFloat(withdrawAmount).toLocaleString()} DL</span> worth of items to <span className="text-primary font-bold">{wGrowId}</span> shortly.
+                    The Growtopia bot will trade{" "}
+                    <span className="text-white font-bold">{parseFloat(withdrawAmount).toLocaleString()} DL</span> worth of items to{" "}
+                    <span className="text-primary font-bold">{wGrowId}</span> shortly.
                   </p>
                   <Button variant="outline" onClick={resetWithdraw} className="w-full border-border text-muted-foreground">
                     New Withdrawal

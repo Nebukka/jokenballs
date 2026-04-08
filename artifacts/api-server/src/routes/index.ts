@@ -11,6 +11,8 @@ import usersRouter from "./users";
 import notificationsRouter from "./notifications";
 import presenceRouter from "./presence";
 import sseRouter from "./sse";
+import walletRouter from "./wallet";
+import botRouter from "./bot";
 
 const router: IRouter = Router();
 
@@ -26,5 +28,7 @@ router.use(betsRouter);
 router.use(usersRouter);
 router.use(notificationsRouter);
 router.use(presenceRouter);
+router.use(walletRouter);
+router.use(botRouter);
 
 export default router;
