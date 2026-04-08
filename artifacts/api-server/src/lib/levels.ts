@@ -1,8 +1,12 @@
-// Threshold formula: floor(314 * (1.1^n - 1))
-// Key milestones: Lv10≈500DL, Lv50≈55K, Lv100≈12.7M, Lv150≈368M
+// Threshold formula: floor(C * (1.08^n - 1))
+// C calibrated so Level 150 = exactly 10,000,000 DL wagered
+// Key milestones: Lv10≈112DL, Lv50≈4.4K, Lv100≈213K, Lv150≈10M
+
+const K = 1.08;
+const C = 10_000_000 / (Math.pow(K, 150) - 1);
 
 function threshold(n: number): number {
-  return Math.floor(314 * (Math.pow(1.1, n) - 1));
+  return Math.floor(C * (Math.pow(K, n) - 1));
 }
 
 export const LEVEL_THRESHOLDS: number[] = [
