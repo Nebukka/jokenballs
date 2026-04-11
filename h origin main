@@ -1,0 +1,153 @@
+[33m2c1392b[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Update rakeback system to a flat 10% of monthly losses
+[33mc389061[m Center chest image and remove daily reward text from claim cards
+[33m2a6ee0e[m Update profile and navigation to use consistent tier colors
+[33m6f25ada[m Add visual effects and vibrant colors to daily claim cases
+[33m8459144[m Add user tier colors and glowing effects to profile pictures
+[33m9a72fad[m Move the level indicator to the profile picture corner
+[33m923ff58[m Adjust wagered amounts for user levels to meet new targets
+[33m50150e6[m Adjust level progression to reach 10 million wagered at level 150
+[33m15b1492[m Show account level next to usernames in chat messages
+[33mc07e805[m Add progressively cooler treasure chest images to daily cases
+[33m661b903[m Expand rewards system with monthly rakeback and tiered cases
+[33m13ec49a[m Add a back button to the daily case page for easier navigation
+[33m0cde55d[m Update notification appearance when gifts are received
+[33m87fb2d1[m Add daily case system and player leveling with rewards
+[33m5c75c09[m Add a system for bots to claim deposit sessions and notify users
+[33m8cffc92[m Add secure deposit and withdrawal system with bot integration
+[33m3f48aa5[m Make the plus symbol larger and centered in the wallet button
+[33mec1d0ed[m Update wallet to show deposit and withdrawal limits with DL icon
+[33m71121f5[m Replace lock icon with DL icon on deposit screen
+[33mdfeca46[m Add a wallet feature with deposit and withdraw options
+[33mc863e56[m Make opening multiple cases faster and more reliable
+[33md041ec5[m Add Lucky Day case to official collections and fix asset paths
+[33m1319202[m Fix chance of rare items appearing in bonus spins
+[33m690e4fd[m Update item name within the Summer Case contents
+[33mdf3372b[m Implement real-time notifications and chat updates using Server-Sent Events
+[33m80c28cc[m Published your App
+[33me9173ee[m Add muting functionality for specific users by the owner
+[33m5ef8ab3[m Improve currency display for winnings and losses across games
+[33ma5a12e8[m Fix currency conversion issues in all betting games
+[33m72cb6a2[m Stop sounds from stacking up during battles
+[33mb9e2f92[m Display bonus case only on the correct reel during multi-case openings
+[33m3aa970c[m Update the battle screen to match the case opening visuals
+[33m5e9cb87[m Update battle screen to use horizontal reels and improve layout
+[33m2e57f6f[m Improve battle case openings with visual and audio enhancements
+[33m997e5da[m Implement tiebreaker logic for drawn battles and dynamic reel sizing
+[33m1555e70[m Add persistent highlighting and selection toggling for catalog items when creating cases
+[33mc1ab733[m Adjust create case dialog layout and item icon size
+[33mcab0a3b[m Add sorting functionality to CaseTopia cases by price
+[33m670662f[m Add official cases and image serving to the application
+[33m19c22e0[m Published your App
+[33m549b4e9[m Add bonus case display with special icon and text
+[33mf07e671[m Update case opening to correctly display all rare items and trigger bonus spins
+[33m1a3ca7b[m Fix case item pool when opening nested cases during bonus spins
+[33md914781[m Improve case opening experience with visual enhancements and corrected logic
+[33m46fede2[m Improve orb and bonus case display for better user experience
+[33mbeaf4e8[m Improve how special case items are displayed throughout the platform
+[33m473b6c7[m Update item rarity colors to use green hues
+[33mc3ce29e[m Display user avatars and enable profile viewing in the race leaderboard
+[33m0f2f6dd[m Improve chat responsiveness and prevent game crashes on rapid clicks
+[33m50329ac[m Add functionality to open nested cases directly from other cases
+[33m3b0dce1[m Add Barbecue Grill item to the items catalog
+[33m31f0056[m Add the Atomic Fireball item to the in-game catalog
+[33mffa839e[m Add Growmoji Fireworks to the items catalog with a red color
+[33m994b176[m Add Super Summer Surprise item to the shop inventory
+[33mcd47a2d[m Add new Super Firework item to the in-game shop catalog
+[33mee9a760[m Add Summer Surprise item to the in-game catalog with a low cost
+[33m4a46e6d[m Add Phoenix Sword to the items catalog for purchase
+[33m5681856[m Add Phoenix Pacifier item to the catalog with its associated details
+[33me1a6e34[m Add Sandcastle to the item catalog with its associated details
+[33m38a1fc3[m Add sand block item to the catalog
+[33mf6746a8[m Add new cosmetic items to the in-game shop
+[33m6f2121f[m Add "Occean's Eternal Wake" item to the catalog
+[33m1dffef2[m Add new cosmetic items to the shop catalog for players
+[33m16ab2b6[m Add Dragon of Legend item to the custom items catalog
+[33m5981bd4[m Revert catalog item price color to grey
+[33m5e12343[m Improve visibility of item prices in the case creation catalog
+[33m0c7ed45[m Adjust dialog layering to appear above the sidebar
+[33m30d7cec[m Update case opening results to show item names with rarity colors
+[33m396b1db[m Make the glowing text on the top bar barely visible
+[33m056db41[m Update prices to show in the selected currency across the platform
+[33m8d6451e[m Improve currency display for small balances
+[33m8e913d5[m Add live online user counter to the website
+[33md7283f1[m Update currency display and icon for all wagered and prize amounts
+[33m72a08ae[m Published your App
+[33mda12aea[m Show specific error messages instead of generic ones
+[33m14a30cd[m Make case creation screen mobile-friendly with tabs
+[33mf3c3428[m Published your App
+[33m773aa77[m Improve mobile chat experience and navigation
+[33m84a7973[m Published your App
+[33m2c3f50f[m Allow site owner to add balance to their own account via chat command
+[33m67379df[m Published your App
+[33m449b3fd[m Adjust item catalog size and treasure chest appearance
+[33m46115f6[m Reduce the brightness of the glowing effect when tagging users
+[33m618ae42[m Make case creation a full-screen experience and organize item catalog
+[33mc8bbe65[m Add Cases and Case Battles to the "Try something else?" section
+[33mbb62c33[m Remove exclamation mark from winning message
+[33mfd6ce97[m Add price sorting to the item catalog when creating a case
+[33med87768[m Add a "Try something else?" section with game links to game pages
+[33m4b9de8e[m Make winning items snap to the center of the prize line
+[33me87e7d8[m Adjust case opening animations and display logic
+[33m36fa62c[m Align winning items accurately in horizontal prize reels
+[33m40787fa[m Update the case opening display to remove redundant buttons and adjust text styling
+[33m1b03505[m Add satisfying cashout sound effects for automatic and manual withdrawals
+[33m95b9fb6[m Add matching rarity borders to both sides of vertical case items
+[33m045d8cf[m Adjust layout to properly display item rarity and value information
+[33m1c6f0a1[m Lower the volume of the winning sound effect
+[33mfe4b1c4[m Adjust case opening display to center rarity and price
+[33md356979[m Reduce volume of winning sound in Limbo game
+[33m90bbc2a[m Add a satisfying sound effect for cashing out on the tower game
+[33m5df9632[m Add a satisfying click sound when case spins stop
+[33m4619b3a[m Add automatic disappearing notifications to specific games
+[33m173aac9[m Change the vertical middle line to a horizontal one
+[33m3ef98b7[m Make win and lose notifications automatically disappear
+[33m1e915e1[m Show item rarity and price directly on reels after opening cases
+[33mdbe1b2e[m Improve spacing and add a center indicator to vertical reels
+[33m414adea[m Increase the size of tower multipliers and difficulty buttons
+[33mc5e73d2[m Improve visibility of multipliers and size of difficulty buttons
+[33m4fee42c[m Add sound effects to the tower game when tiles are clicked
+[33maf7a35b[m Add animated multiplier count-up and win sound to Limbo game
+[33m776c419[m Add multiple difficulty levels and bet size options to the game
+[33m5d963c7[m Add dynamic jet engine and explosion sounds to crash game
+[33mb83a16a[m Add visual separation to vertical reel items with grey boxes and lines
+[33m371b28f[m Increase spacing between multiple spinning cases
+[33m1b18cab[m Align vertical reel sizes with horizontal reel and center items
+[33m968968e[m Adjust item sizes and reel background for better visual presentation
+[33m440f965[m Update case reel background color and increase column spacing
+[33me6a3f80[m Update preview to show multiple columns based on selected count
+[33me3b1d91[m Improve the visual display and performance of multiple case openings
+[33mc4590e6[m Adjust case display to match user's visual examples
+[33m92a3e96[m Add a satisfying cashout sound effect to the Mines game
+[33md854729[m Update case opening display to use consistent horizontal reels and arrows
+[33m2ecda1e[m Prevent tiles from changing size during gameplay interactions
+[33ma2aabb2[m Improve Mines game with stable tile sizes and synthesized sound effects
+[33m655aac7[m Update case opening screen layout and functionality
+[33m8e9c480[m Enhance item appearance with twinkling stars and adjust text sizes
+[33m9c2713f[m Show a notification when users try to send messages during cooldown
+[33mf96d948[m Published your App
+[33m3a0f0f8[m Adjust chat sidebar to be closed by default on mobile devices
+[33m2d198af[m Adapt website layout and navigation for optimal mobile viewing
+[33m83babc6[m Make chat sidebar automatically close on mobile devices
+[33m3276981[m Add automatic daily race payouts for top players and notifications
+[33m2870e52[m Add a cooldown period between sending chat messages
+[33m373e871[m Published your App
+[33mfcf2bb8[m Improve case opening performance and reduce site slowdowns
+[33mde7189e[m Update case opening animations and balance calculation for a better user experience
+[33mdfac4a7[m Published your App
+[33m7472bd0[m Update the icon used for currency displays
+[33mba154a4[m Published your App
+[33m29ac356[m Add owner-only command to gift digital currency to other users
+[33m802d5e4[m Published your App
+[33m5c4b66d[m Automatically scroll chat to the bottom when new messages appear
+[33mc15ba81[m Add ability to mention users in chat and receive notifications
+[33mcc1f962[m Make tip notifications more prominent and visually engaging
+[33maa40de1[m Allow users to log in using usernames regardless of letter casing
+[33m9bf30dc[m Add notifications for users mentioned in chat messages
+[33mebed5c7[m Add in-app notifications for user tips and other events
+[33m06322c0[m Add multi-currency tipping and net profit display to user profiles
+[33mcc27dae[m Remove default cases and stop them from being added automatically
+[33m52ed370[m Published your App
+[33m0563362[m Saved progress at the end of the loop
+[33m371c605[m Update website preview to use a supported port
+[33meee7357[m Saved progress at the end of the loop
+[33m2b3768a[m Initial safe upload
